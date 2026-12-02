@@ -11,7 +11,13 @@ from procure_stat.storage.models import ProcurementRow
 
 
 def _to_row(procurement: Procurement) -> dict[str, Any]:
-    row_id = procurement.id if procurement and procurement.id else str(uuid.uuid4())
+    """Конвертує об'єкт закупівлі у словник для бази даних із детермінованим генератором ID."""
+    if procurement and procurement.id:
+        row_id = str(procurement.id)
+    else:
+        # Формуємо стабільний унікальний рядок-ключ із наявних полів об'єкта для uuid5
+        unique_string = f"{getattr(procurement, 'title', '')}_{getattr(procurement, 'company', '')}_{getattr(procurement, 'amount', '')}_{getattr(procurement, 'category', '')}"
+        row_id = str(uuid.uuid5(uuid.NAMESPACE_URL, unique_string))
     return {
         "id": row_id,
         "title": procurement.title,
