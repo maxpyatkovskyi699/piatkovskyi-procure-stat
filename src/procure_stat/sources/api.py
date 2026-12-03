@@ -66,8 +66,8 @@ class ApiSource:
 
         return items
 
-    def read(self, params: Mapping[str, str | int] | None = None) -> list[dict[str, Any]]:
-        """Виконує один запит і повертає список сирих словників записів."""
+    def _read_page(self, params: Mapping[str, str | int] | None = None) -> list[dict[str, Any]]:
+        """Виконує один HTTP-запит і повертає список сирих словників записів."""
         url = self._build_url()
         client = self._get_client()
         response = get_with_retries(
@@ -83,6 +83,15 @@ class ApiSource:
             raise SourceError(f"{self._path}: невалідний JSON у відповіді") from exc
 
         return self._parse_items(payload)
+
+    def read(self, params: Mapping[str, str | int] | None = None) -> Iterator[dict[str, Any]]:
+        """Ліниво віддає записи з API посторінково відповідно до протоколу Source."""
+        if params is not None:
+            yield from self._read_page(params=params)
+            return
+
+        for page_items in self.iter_pages():
+            yield from page_items
 
     def iter_pages(
         self,
@@ -104,7 +113,7 @@ class ApiSource:
         fetched_pages = 0
 
         while True:
-            items = self.read(params={"page": page, "per_page": page_size})
+            items = self._read_page(params={"page": page, "per_page": page_size})
             if not items:
                 break
 
