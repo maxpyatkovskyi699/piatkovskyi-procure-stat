@@ -189,3 +189,96 @@ def test_authorization_header_sent_only_when_token_provided() -> None:
 
     assert seen_headers[0].get("Authorization") == "Bearer test-secret-token"
     assert "Authorization" not in seen_headers[1]
+
+
+def test_api_source_read_and_read_all_across_pages() -> None:
+    pages = [
+        {"items": tenders_batch(2, offset=0)},
+        {"items": tenders_batch(2, offset=2)},
+        {"items": tenders_batch(1, offset=4)},
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        page_num = int(request.url.params.get("page", "1"))
+        payload = pages[page_num - 1] if page_num <= len(pages) else {"items": []}
+        return json_response(payload)
+
+    with make_client(handler) as client:
+        source = ApiSource(
+            "http://127.0.0.1:8099",
+            client=client,
+            retry_policy=FAST_POLICY,
+            per_page=2,
+        )
+        all_items = list(source.read())
+        collected = source.read_all(per_page=2)
+
+    assert len(all_items) == 5
+    assert [row["title"] for row in all_items] == [f"tender {i}" for i in range(5)]
+    assert collected == all_items
+
+
+def test_api_source_read_with_explicit_params_and_max_pages() -> None:
+    seen_pages: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_pages.append(str(request.url.params.get("page", "")))
+        return json_response({"items": tenders_batch(2, offset=0)})
+
+    with make_client(handler) as client:
+        source = ApiSource(
+            "http://127.0.0.1:8099",
+            client=client,
+            retry_policy=FAST_POLICY,
+            per_page=2,
+        )
+        explicit_rows = list(source.read(params={"page": 7, "per_page": 2}))
+        limited_pages = list(source.iter_pages(max_pages=2))
+
+    assert len(explicit_rows) == 2
+    assert seen_pages[0] == "7"
+    assert len(limited_pages) == 2
+
+
+def test_api_source_rejects_invalid_json_and_bad_payload_shape() -> None:
+    def broken_json_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"{not valid json", request=request)
+
+    def bad_shape_handler(request: httpx.Request) -> httpx.Response:
+        return json_response({"unexpected": 123}, status_code=200)
+
+    def non_dict_item_handler(request: httpx.Request) -> httpx.Response:
+        return json_response({"items": ["not-a-dict"]}, status_code=200)
+
+    with make_client(broken_json_handler) as client:
+        src = ApiSource("http://127.0.0.1:8099", client=client, retry_policy=FAST_POLICY)
+        with pytest.raises(SourceError):
+            list(src.read())
+
+    with make_client(bad_shape_handler) as client:
+        src = ApiSource("http://127.0.0.1:8099", client=client, retry_policy=FAST_POLICY)
+        with pytest.raises(SourceError):
+            list(src.read())
+
+    with make_client(non_dict_item_handler) as client:
+        src = ApiSource("http://127.0.0.1:8099", client=client, retry_policy=FAST_POLICY)
+        with pytest.raises(SourceError):
+            list(src.read())
+
+
+def test_api_source_validates_bounds_and_closes_owned_client() -> None:
+    with pytest.raises(ValueError):
+        ApiSource("http://127.0.0.1:8099", per_page=0)
+
+    owned = ApiSource("http://127.0.0.1:8099", retry_policy=FAST_POLICY)
+    client = owned._get_client()
+    assert not client.is_closed
+    owned.close()
+    assert client.is_closed
+
+    with pytest.raises(ValueError):
+        list(owned.iter_pages(start_page=0))
+    with pytest.raises(ValueError):
+        list(owned.iter_pages(per_page=0))
+    with pytest.raises(ValueError):
+        list(owned.iter_pages(max_pages=0))
