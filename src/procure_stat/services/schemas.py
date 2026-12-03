@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from ..domain.models import Procurement
 from ..domain.text import normalize_title
@@ -10,10 +10,21 @@ class ProcurementIn(BaseModel):
         str_strip_whitespace=True,
     )
 
-    id: str | None = Field(default=None, min_length=1, validation_alias="procurement_id")
+    id: str | None = Field(
+        default=None,
+        min_length=1,
+        validation_alias=AliasChoices("procurement_id", "id"),
+    )
     title: str = Field(min_length=1, max_length=500)
-    company: str = Field(min_length=1)  # Без аліасу, у JSONL ключ називається "company"
-    amount: int | None = Field(default=None, gt=0)
+    company: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("company", "procuring_entity"),
+    )
+    amount: int | None = Field(
+        default=None,
+        gt=0,
+        validation_alias=AliasChoices("amount", "expected_value"),
+    )
     category: str = Field(default="Загальне", min_length=1)
 
     @field_validator("amount", mode="before")

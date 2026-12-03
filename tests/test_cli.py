@@ -1,8 +1,13 @@
 from pathlib import Path
 
+import httpx
 import pytest
 
-from procure_stat.cli import main
+from procure_stat.cli import build_source, main, make_client, mask_secret
+from procure_stat.errors import UnsupportedFormatError
+
+from .conftest import json_response
+from .conftest import make_client as make_test_client
 
 
 def test_missing_file_exits_with_code_1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -56,18 +61,82 @@ def test_cli_success_output(
 ) -> None:
     data_file = tmp_path / "data.jsonl"
     data_file.write_text(
-        '{"title": "Тестова закупівля", "company": "ТОВ Тест", "amount": 50000}\n', encoding="utf-8"
+        '{"title": "Тестова закупівля", "company": "ТОВ Тест", "amount": 50000}\n',
+        encoding="utf-8",
     )
 
     monkeypatch.setattr("sys.argv", ["procure-stat", str(data_file)])
 
-    # Викликаємо функцію запуску CLI
     try:
         main()
     except SystemExit as e:
         assert e.code == 0
 
-    # Читаємо вивід та перевіряємо статистику
     captured = capsys.readouterr()
-
     assert "прочитано" in captured.out.lower() or "успішно" in captured.out.lower()
+
+
+def test_mask_secret_and_make_client() -> None:
+    assert mask_secret(None) == "<none>"
+    assert mask_secret("") == "<none>"
+    assert mask_secret("short-token") == "***********"
+    assert mask_secret("very-long-secret-token-1234") == "***1234"
+
+    with make_client("http://127.0.0.1:8099") as anon:
+        assert "Authorization" not in anon.headers
+
+    with make_client("http://127.0.0.1:8099", token="tok_9876543210") as authed:
+        assert authed.headers.get("Authorization") == "Bearer tok_9876543210"
+
+
+def test_build_source_unsupported_extension_raises(tmp_path: Path) -> None:
+    with pytest.raises(UnsupportedFormatError):
+        build_source(tmp_path / "unsupported.xml")
+
+
+def test_cli_db_stats_and_no_sources_error(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("sys.argv", ["procure-stat", "--log-level", "ERROR"])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 1
+
+    data_file = tmp_path / "data.jsonl"
+    data_file.write_text(
+        '{"id": "1", "title": "Тест", "company": "ТОВ Тест", "amount": 2500, "category": "IT"}\n',
+        encoding="utf-8",
+    )
+    db_file = tmp_path / "out.sqlite"
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["procure-stat", str(data_file), "--db", str(db_file), "--stats", "--log-level", "ERROR"],
+    )
+    main()
+
+    out = capsys.readouterr().out
+    assert "Збережено у базу даних:" in out
+    assert "Час:" in out
+
+
+def test_cli_with_api_url_flag(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return json_response({"items": []}, status_code=200)
+
+    with make_test_client(handler) as transport_client:
+        monkeypatch.setattr(
+            "procure_stat.cli.make_client",
+            lambda base_url, token=None, timeout=10.0: transport_client,
+        )
+        monkeypatch.setattr(transport_client, "close", lambda: None)
+        monkeypatch.setattr(
+            "sys.argv",
+            ["procure-stat", "--api-url", "http://127.0.0.1:8099", "--log-level", "ERROR"],
+        )
+        main()
+
+    out = capsys.readouterr().out
+    assert "Прочитано записів:" in out
