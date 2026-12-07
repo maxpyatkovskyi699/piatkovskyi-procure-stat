@@ -1,12 +1,15 @@
+from __future__ import annotations
+
 import uuid
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from procure_stat.domain.models import Procurement
+from procure_stat.services.read_models import ProcurementRecord
 from procure_stat.storage.models import ProcurementRow
 
 
@@ -16,7 +19,12 @@ def _to_row(procurement: Procurement) -> dict[str, Any]:
         row_id = str(procurement.id)
     else:
         # Формуємо стабільний унікальний рядок-ключ із наявних полів об'єкта для uuid5
-        unique_string = f"{getattr(procurement, 'title', '')}_{getattr(procurement, 'company', '')}_{getattr(procurement, 'amount', '')}_{getattr(procurement, 'category', '')}"
+        unique_string = (
+            f"{getattr(procurement, 'title', '')}_"
+            f"{getattr(procurement, 'company', '')}_"
+            f"{getattr(procurement, 'amount', '')}_"
+            f"{getattr(procurement, 'category', '')}"
+        )
         row_id = str(uuid.uuid5(uuid.NAMESPACE_URL, unique_string))
     return {
         "id": row_id,
@@ -27,12 +35,40 @@ def _to_row(procurement: Procurement) -> dict[str, Any]:
     }
 
 
+def _to_record(row: ProcurementRow) -> ProcurementRecord:
+    """Конвертує ORM-рядок сховища у модель читання з ідентифікатором."""
+    return ProcurementRecord(
+        id=str(row.id),
+        title=row.title,
+        company=row.company,
+        amount=row.amount,
+        category=row.category,
+    )
+
+
+def _filters(
+    company: str | None = None,
+    category: str | None = None,
+    min_amount: float | None = None,
+) -> list[ColumnElement[bool]]:
+    """Умови відбору, спільні для вибірки та підрахунку."""
+    conditions: list[ColumnElement[bool]] = []
+    if company is not None:
+        conditions.append(ProcurementRow.company == company)
+    if category is not None:
+        conditions.append(ProcurementRow.category == category)
+    if min_amount is not None:
+        conditions.append(ProcurementRow.amount >= min_amount)
+    return conditions
+
+
 class SqlProcurementRepository:
     def __init__(self, session: Session, batch_size: int = 1000) -> None:
         self._session = session
         self._batch_size = batch_size
 
     def _flush(self, batch: list[dict[str, Any]]) -> int:
+        """Ідемпотентно переносить пачку словників рядків у поточну сесію через merge."""
         for row_data in batch:
             stmt = ProcurementRow(**row_data)
             self._session.merge(stmt)
@@ -42,6 +78,66 @@ class SqlProcurementRepository:
         """Додати один запис до бази даних (ідемпотентно через merge)."""
         model = ProcurementRow.from_domain(item)
         self._session.merge(model)
+
+    def add_one(self, item: Procurement) -> ProcurementRecord:
+        """Додає один запис ідемпотентно та повертає збережену модель читання."""
+        row_data = _to_row(item)
+        row = ProcurementRow(**row_data)
+        merged = self._session.merge(row)
+        self._session.flush()
+        return _to_record(merged)
+
+    def get(self, record_id: str) -> ProcurementRecord | None:
+        """Повертає запис за ідентифікатором або None, якщо запис не знайдено."""
+        row = self._session.get(ProcurementRow, record_id)
+        if row is None:
+            return None
+        return _to_record(row)
+
+    def search(
+        self,
+        company: str | None = None,
+        category: str | None = None,
+        min_amount: float | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[ProcurementRecord]:
+        """Повертає відфільтровану й детерміновано відсортовану сторінку записів."""
+        if limit < 1:
+            raise ValueError("limit має бути >= 1")
+        if offset < 0:
+            raise ValueError("offset має бути >= 0")
+
+        statement = select(ProcurementRow)
+        for condition in _filters(
+            company=company,
+            category=category,
+            min_amount=min_amount,
+        ):
+            statement = statement.where(condition)
+
+        rows = self._session.scalars(
+            statement.order_by(ProcurementRow.id).limit(limit).offset(offset)
+        ).all()
+        return [_to_record(row) for row in rows]
+
+    def count_matching(
+        self,
+        company: str | None = None,
+        category: str | None = None,
+        min_amount: float | None = None,
+    ) -> int:
+        """Підраховує кількість записів за тими самими умовами фільтрації."""
+        statement = select(func.count(ProcurementRow.id))
+        for condition in _filters(
+            company=company,
+            category=category,
+            min_amount=min_amount,
+        ):
+            statement = statement.where(condition)
+
+        result: Any = self._session.execute(statement).scalar_one()
+        return int(result) if result is not None else 0
 
     def by_company(self, company: str) -> list[Procurement]:
         """Повертає закупівлі за конкретною компанією-замовником."""

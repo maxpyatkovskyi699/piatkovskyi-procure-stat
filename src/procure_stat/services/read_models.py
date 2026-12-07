@@ -8,7 +8,7 @@ from decimal import Decimal
 class ProcurementRecord:
     """Модель запису закупівлі для читання та відповідей API (з ідентифікатором сховища)."""
 
-    id: int
+    id: str
     title: str
     company: str | None = None
     amount: Decimal | float | None = None
