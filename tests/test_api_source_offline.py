@@ -218,11 +218,16 @@ def test_api_source_read_and_read_all_across_pages() -> None:
     assert collected == all_items
 
 
-def test_api_source_read_with_explicit_params_and_max_pages() -> None:
-    seen_pages: list[str] = []
+def test_api_source_read_with_explicit_params() -> None:
+    seen_params: list[tuple[str, str]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        seen_pages.append(str(request.url.params.get("page", "")))
+        seen_params.append(
+            (
+                str(request.url.params.get("page", "")),
+                str(request.url.params.get("per_page", "")),
+            )
+        )
         return json_response({"items": tenders_batch(2, offset=0)})
 
     with make_client(handler) as client:
@@ -233,11 +238,24 @@ def test_api_source_read_with_explicit_params_and_max_pages() -> None:
             per_page=2,
         )
         explicit_rows = list(source.read(params={"page": 7, "per_page": 2}))
-        limited_pages = list(source.iter_pages(max_pages=2))
 
     assert len(explicit_rows) == 2
-    assert seen_pages[0] == "7"
-    assert len(limited_pages) == 2
+    assert seen_params == [("7", "2")]
+
+
+def test_api_source_iter_pages_raises_when_max_pages_exceeded() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return json_response({"items": tenders_batch(2, offset=0)})
+
+    with make_client(handler) as client:
+        source = ApiSource(
+            "http://127.0.0.1:8099",
+            client=client,
+            retry_policy=FAST_POLICY,
+            per_page=2,
+        )
+        with pytest.raises(SourceError):
+            list(source.iter_pages(max_pages=2))
 
 
 def test_api_source_rejects_invalid_json_and_bad_payload_shape() -> None:
