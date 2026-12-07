@@ -9,6 +9,8 @@ import httpx
 from procure_stat.errors import SourceError
 from procure_stat.sources.http_client import RetryPolicy, get_with_retries
 
+DEFAULT_MAX_PAGES = 100
+
 
 class ApiSource:
     """Джерело тендерних даних із HTTP/REST API з підтримкою одного запиту та пагінації."""
@@ -84,13 +86,18 @@ class ApiSource:
 
         return self._parse_items(payload)
 
-    def read(self, params: Mapping[str, str | int] | None = None) -> Iterator[dict[str, Any]]:
+    def read(
+        self,
+        params: Mapping[str, str | int] | None = None,
+        *,
+        max_pages: int | None = DEFAULT_MAX_PAGES,
+    ) -> Iterator[dict[str, Any]]:
         """Ліниво віддає записи з API посторінково відповідно до протоколу Source."""
         if params is not None:
             yield from self._read_page(params=params)
             return
 
-        for page_items in self.iter_pages():
+        for page_items in self.iter_pages(max_pages=max_pages):
             yield from page_items
 
     def iter_pages(
@@ -98,9 +105,9 @@ class ApiSource:
         *,
         start_page: int = 1,
         per_page: int | None = None,
-        max_pages: int | None = None,
+        max_pages: int | None = DEFAULT_MAX_PAGES,
     ) -> Iterator[list[dict[str, Any]]]:
-        """Ліниво читає сторінки поспіль, зупиняючись на порожній сторінці або неповній сторінці."""
+        """Ліниво читає сторінки поспіль, зупиняючись на порожній або неповній сторінці."""
         if start_page < 1:
             raise ValueError("start_page має бути >= 1")
         page_size = per_page if per_page is not None else self._per_page
@@ -117,11 +124,14 @@ class ApiSource:
             if not items:
                 break
 
+            if max_pages is not None and fetched_pages >= max_pages:
+                raise SourceError(
+                    f"{self._path}: перевищено ліміт сторінок (max_pages={max_pages})"
+                )
+
             yield items
             fetched_pages += 1
 
-            if max_pages is not None and fetched_pages >= max_pages:
-                break
             if len(items) < page_size:
                 break
 
@@ -132,7 +142,7 @@ class ApiSource:
         *,
         start_page: int = 1,
         per_page: int | None = None,
-        max_pages: int | None = None,
+        max_pages: int | None = DEFAULT_MAX_PAGES,
     ) -> list[dict[str, Any]]:
         """Збирає всі записи з усіх сторінок у єдиний список."""
         collected: list[dict[str, Any]] = []

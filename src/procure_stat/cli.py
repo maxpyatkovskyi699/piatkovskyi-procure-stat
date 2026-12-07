@@ -32,12 +32,27 @@ def mask_secret(token: str | None) -> str:
     return f"***{token[-4:]}"
 
 
-def make_client(base_url: str, token: str | None = None, timeout: float = 10.0) -> httpx.Client:
-    """Створює налаштований httpx.Client для звернень до API."""
+def make_client(
+    base_url: str,
+    token: str | None = None,
+    timeout: float = 10.0,
+    *,
+    connect_timeout: float | None = None,
+    read_timeout: float | None = None,
+) -> httpx.Client:
+    resolved_connect = connect_timeout if connect_timeout is not None else min(timeout, 5.0)
+    resolved_read = read_timeout if read_timeout is not None else timeout
+    httpx_timeout = httpx.Timeout(
+        timeout=timeout,
+        connect=resolved_connect,
+        read=resolved_read,
+        write=timeout,
+        pool=resolved_connect,
+    )
     headers: dict[str, str] = {}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    return httpx.Client(base_url=base_url, headers=headers, timeout=timeout)
+    return httpx.Client(base_url=base_url, headers=headers, timeout=httpx_timeout)
 
 
 def run_with_storage(sources: list[Source], db_path: Path) -> PipelineStats:
