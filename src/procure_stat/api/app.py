@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 
 from procure_stat.api.routes import router
 
@@ -16,6 +18,14 @@ def create_app() -> FastAPI:
         version="0.1.0",
         description=API_DESCRIPTION.strip(),
     )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def handle_sqlalchemy_error(_: Request, exc: SQLAlchemyError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": "Storage unavailable"},
+        )
+
     app.include_router(router)
     return app
 

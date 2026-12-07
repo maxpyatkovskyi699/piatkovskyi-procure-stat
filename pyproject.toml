@@ -73,6 +73,11 @@ forbidden_modules = ["procure_stat.sources", "procure_stat.cli"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --cov=procure_stat --cov-report=term-missing"
+filterwarnings = [
+    "ignore::DeprecationWarning:starlette.testclient",
+    "ignore::DeprecationWarning:fastapi.testclient",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated.*:starlette.exceptions.StarletteDeprecationWarning",
+]
 
 [tool.coverage.run]
 branch = true
