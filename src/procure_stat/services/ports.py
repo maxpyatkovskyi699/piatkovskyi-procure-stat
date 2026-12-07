@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 from collections.abc import Iterable, Iterator
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
 from procure_stat.domain.models import Procurement
+from procure_stat.services.read_models import ProcurementRecord
 
 
 class Source(Protocol):
@@ -12,16 +15,40 @@ class Source(Protocol):
     def read(self) -> Iterator[dict[str, Any]]: ...
 
 
-class ProcurementRepository(Protocol):
-    def add(self, item: Procurement) -> None: ...
+@runtime_checkable
+class ProcurementSink(Protocol):
+    """Мінімальний інтерфейс приймача: лише запис пакету записів."""
 
-    def add_many(self, procurements: Iterable[Procurement]) -> int:
-        """Записує пачками; повторний запуск не створює дублікатів."""
-        ...
+    def add_many(self, records: Iterable[Procurement]) -> int: ...
+
+
+@runtime_checkable
+class ProcurementRepository(ProcurementSink, Protocol):
+    """Повне сховище: запис плюс операції читання, пошуку й агрегації для API."""
+
+    def add(self, item: Procurement) -> None: ...
 
     def count(self) -> int:
         """Повертає загальну кількість записів."""
         ...
+
+    def get(self, record_id: str) -> ProcurementRecord | None: ...
+
+    def search(
+        self,
+        company: str | None = None,
+        category: str | None = None,
+        min_amount: float | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[ProcurementRecord]: ...
+
+    def count_matching(
+        self,
+        company: str | None = None,
+        category: str | None = None,
+        min_amount: float | None = None,
+    ) -> int: ...
 
     def by_company(self, company: str) -> list[Procurement]:
         """Повертає закупівлі за конкретною компанією-замовником."""
