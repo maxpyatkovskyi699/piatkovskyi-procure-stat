@@ -1,5 +1,7 @@
 """Ієрархія винятків застосунку: один корінь, кілька конкретних нащадків."""
 
+from __future__ import annotations
+
 
 class ProcureStatError(Exception):
     """Базовий виняток застосунку."""
