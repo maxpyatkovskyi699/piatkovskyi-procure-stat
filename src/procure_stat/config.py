@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,6 +18,7 @@ class Settings(BaseSettings):
     high_value_threshold: float = 1_000_000.0
     batch_size: int = 500
     api_token: str = ""
+    db_path: Path = Path("procure_stat.db")
 
     # Prozorro API Settings
     prozorro_api_base_url: HttpUrl = HttpUrl("https://public-api.prozorro.gov.ua/api/2.5")
