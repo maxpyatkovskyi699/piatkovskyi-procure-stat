@@ -16,7 +16,6 @@ from procure_stat.domain.models import Procurement
 from procure_stat.services.ports import ProcurementRepository
 
 router = APIRouter()
-
 RepoDep = Depends(get_repository)
 
 
@@ -42,15 +41,31 @@ def _commit_if_session_present(repo: ProcurementRepository) -> None:
         session.commit()
 
 
-def _make_procurement_id(
+def _make_record_id(title: str, company: str | None) -> str:
+    """Формує стабільний ідентифікатор сутності за ключовою парою title + company."""
+    key = f"{title}::{(company or '').strip()}"
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, key))
+
+
+def _has_duplicate_pair(
+    repo: ProcurementRepository,
     title: str,
     company: str | None,
-    amount: float | None,
-    category: str | None,
-) -> str:
-    """Формує стабільний ідентифікатор закупівлі за її ключовими полями."""
-    key = f"{title}_{company or ''}_{amount if amount is not None else ''}_{category or ''}"
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, key))
+) -> bool:
+    """Перевіряє, чи вже існує закупівля з такою самою парою назва + компанія."""
+    if not company:
+        return False
+    offset = 0
+    page_size = 200
+    while True:
+        batch = repo.search(company=company, limit=page_size, offset=offset)
+        if not batch:
+            return False
+        if any(item.title == title and item.company == company for item in batch):
+            return True
+        if len(batch) < page_size:
+            return False
+        offset += page_size
 
 
 @router.get("/health", response_model=HealthOut)
@@ -113,14 +128,18 @@ def create_procurement(
     payload: ProcurementCreateIn,
     repo: ProcurementRepository = RepoDep,
 ) -> ProcurementOut:
-    """Створює запис закупівлі, спираючись на доменні правила моделі Procurement."""
+    """Створює запис закупівлі; повертає 409 при дублікаті пари (title, company)."""
+    if _has_duplicate_pair(repo, title=payload.title, company=payload.company):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Procurement with title '{payload.title}' "
+                f"and company '{payload.company}' already exists"
+            ),
+        )
+
     domain_item = Procurement(
-        id=_make_procurement_id(
-            title=payload.title,
-            company=payload.company,
-            amount=payload.amount,
-            category=payload.category,
-        ),
+        id=_make_record_id(title=payload.title, company=payload.company),
         title=payload.title,
         company=payload.company,
         amount=payload.amount,

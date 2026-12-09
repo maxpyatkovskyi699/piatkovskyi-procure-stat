@@ -273,3 +273,30 @@ def test_data_survives_between_requests(real_client: TestClient) -> None:
 
     assert real_client.get(f"/procurements/{created['id']}").status_code == 200
     assert real_client.get("/health").json()["procurements"] == 1
+
+
+def test_duplicate_create_returns_409_and_keeps_storage_idempotent(
+    client: TestClient,
+) -> None:
+    first_payload = {
+        "title": "UPS Battery",
+        "company": "PowerCo",
+        "amount": 5000.0,
+        "category": "Energy",
+    }
+    duplicate_with_different_amount = {
+        "title": "UPS Battery",
+        "company": "PowerCo",
+        "amount": 9000.0,
+        "category": "Hardware",
+    }
+
+    res1 = client.post("/procurements", json=first_payload)
+    assert res1.status_code == 201
+
+    res2 = client.post("/procurements", json=duplicate_with_different_amount)
+    assert res2.status_code == 409
+
+    # Стан сховища залишається незмінним (ідемпотентність за кількістю записів)
+    health = client.get("/health").json()
+    assert health["procurements"] == 1
