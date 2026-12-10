@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import argparse
 import logging
 import time
@@ -13,6 +15,7 @@ from .logging_setup import setup
 from .services.pipeline import Pipeline, PipelineStats
 from .services.ports import Source
 from .sources.api import ApiSource
+from .sources.async_api import AsyncApiSource
 from .sources.csv_file import CsvSource
 from .sources.jsonl import JsonlSource
 from .storage.db import make_engine, make_session_maker, session_scope
@@ -27,7 +30,7 @@ def mask_secret(token: str | None) -> str:
     """Маскує секрет, залишаючи видимими лише останні 4 символи."""
     if not token:
         return "<none>"
-    if len(token) <= 12:  # На випадок щоб не залишилось забагато незамаскованих символів
+    if len(token) <= 12:
         return "*" * len(token)
     return f"***{token[-4:]}"
 
@@ -75,6 +78,29 @@ def build_source(path: Path) -> Source:
     return factory(path)
 
 
+def _build_api_source(
+    args: argparse.Namespace,
+    base_url: str,
+    token: str | None,
+    clients_to_close: list[httpx.Client],
+) -> Source:
+    """Визначає тип API-джерела на основі прапорця --async-api."""
+    if args.concurrency < 1:
+        raise SourceError("--concurrency має бути >= 1")
+
+    if args.async_api:
+        headers = {"Authorization": f"Bearer {token}"} if token else None
+        return AsyncApiSource(
+            base_url,
+            concurrency=args.concurrency,
+            headers=headers,
+        )
+
+    client = make_client(base_url, token)
+    clients_to_close.append(client)
+    return ApiSource(base_url, name="api", client=client)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="procure-stat",
@@ -108,6 +134,17 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
         help="перекриває значення з .env і змінних середовища",
     )
+    parser.add_argument(
+        "--async-api",
+        action="store_true",
+        help="використовувати асинхронний збір даних з API",
+    )
+    parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=10,
+        help="максимальна кількість одночасних запитів для --async-api (за замовчуванням: 10)",
+    )
     return parser
 
 
@@ -121,19 +158,17 @@ def main(argv: list[str] | None = None) -> None:
     start_time = time.perf_counter()
     tracemalloc.start()
 
-    api_client: httpx.Client | None = None
-    api_source: ApiSource | None = None
+    clients_to_close: list[httpx.Client] = []
+    sources: list[Source] = []
 
     try:
-        sources: list[Source] = [build_source(p) for p in args.paths]
+        sources = [build_source(p) for p in args.paths]
 
         base_url = args.api_url or getattr(settings, "api_base_url", None)
         api_token = getattr(settings, "api_token", None)
         if base_url:
             logger.info("джерело API: %s (токен %s)", base_url, mask_secret(api_token))
-            api_client = make_client(base_url, api_token)
-            api_source = ApiSource(base_url, name="api", client=api_client)
-            sources.append(api_source)
+            sources.append(_build_api_source(args, base_url, api_token, clients_to_close))
 
         if not sources:
             raise SourceError("не вказано жодного джерела: файл або --api-url")
@@ -147,10 +182,12 @@ def main(argv: list[str] | None = None) -> None:
         logger.error("%s", exc)
         raise SystemExit(1) from exc
     finally:
-        if api_source is not None:
-            api_source.close()
-        if api_client is not None:
-            api_client.close()
+        for source in sources:
+            close_fn = getattr(source, "close", None)
+            if callable(close_fn):
+                close_fn()
+        for client in clients_to_close:
+            client.close()
 
     _, peak_bytes = tracemalloc.get_traced_memory()
     tracemalloc.stop()

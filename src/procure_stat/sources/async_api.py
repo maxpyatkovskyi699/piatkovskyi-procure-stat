@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
+from collections.abc import Iterator
 from typing import Any
 
 import httpx
@@ -23,6 +25,7 @@ class AsyncApiSource:
         self,
         base_url: str,
         *,
+        name: str = "async_api",
         per_page: int = DEFAULT_PER_PAGE,
         concurrency: int = DEFAULT_CONCURRENCY,
         policy: RetryPolicy | None = None,
@@ -35,6 +38,7 @@ class AsyncApiSource:
         if concurrency < 1:
             raise ValueError("concurrency має бути >= 1")
 
+        self.name = name
         self._base_url = base_url.rstrip("/")
         self._per_page = per_page
         self._concurrency = concurrency
@@ -66,8 +70,6 @@ class AsyncApiSource:
 
     async def fetch_all(self) -> list[dict[str, Any]]:
         """Збирає всі записи з API, зберігаючи порядок сторінок."""
-        import asyncio
-
         async with httpx.AsyncClient(timeout=self._timeout, headers=self._headers) as client:
             first_items, total = await self._fetch_page(client, 1)
             if total <= 0 or not first_items:
@@ -92,3 +94,7 @@ class AsyncApiSource:
         for page_items in rest:
             items.extend(page_items)
         return items
+
+    def read(self) -> Iterator[dict[str, Any]]:
+        """Синхронний вхід для протоколу Source."""
+        return iter(asyncio.run(self.fetch_all()))
