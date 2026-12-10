@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from ..errors import SourceError
 from .async_client import Sleeper, aget_with_retries
 from .http_client import RetryPolicy
 
@@ -65,7 +66,9 @@ class AsyncApiSource:
             return payload, len(payload)
 
         items = payload.get("items", [])
-        total = int(payload.get("total", len(items)))
+        if "total" not in payload or payload["total"] is None:
+            raise SourceError(f"{url}: у відповіді відсутнє обов'язкове поле 'total'")
+        total = int(payload["total"])
         return items, total
 
     async def fetch_all(self) -> list[dict[str, Any]]:
