@@ -335,7 +335,9 @@ def _positive(query: dict[str, list[str]], name: str, default: int) -> int | Non
     return number if number > 0 else None
 
 
-def make_server(host: str, port: int, count: int, slow: float, quiet: bool) -> ThreadingHTTPServer:
+def make_server(
+    host: str, port: int, count: int, slow: float, quiet: bool
+) -> ParallelReadyThreadingHTTPServer:
     tenders = build_tenders(count)
     counters = Counters()
 
@@ -347,9 +349,7 @@ def make_server(host: str, port: int, count: int, slow: float, quiet: bool) -> T
     Handler.slow_seconds = slow
     Handler.quiet = quiet
 
-    server = ThreadingHTTPServer((host, port), Handler)
-    server.daemon_threads = True
-    return server
+    return ParallelReadyThreadingHTTPServer((host, port), Handler)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -62,7 +62,15 @@ class AsyncApiSource:
             response = await aget_with_retries(client, url, self._policy, params=params)
 
         payload = response.json()
+
+        # Fallback для API без пагінації, які повертають повний список елементів напряму (без обгортки з 'total').
+        # Якщо елементів >= per_page, без 'total' неможливо відрізнити повний список від обрізаної 1-ї сторінки.
         if isinstance(payload, list):
+            if len(payload) >= self._per_page:
+                raise SourceError(
+                    f"{url}: відповідь у форматі списку містить {len(payload)} елементів (>= per_page={self._per_page}) "
+                    "без поля 'total' — неможливо визначити кількість сторінок"
+                )
             return payload, len(payload)
 
         items = payload.get("items", [])
