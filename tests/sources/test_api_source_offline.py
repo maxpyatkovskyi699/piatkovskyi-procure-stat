@@ -9,8 +9,7 @@ import pytest
 from procure_stat.errors import SourceError
 from procure_stat.sources.api import ApiSource
 from procure_stat.sources.http_client import RetryPolicy, get_with_retries, retry_after
-
-from .conftest import (
+from tests.conftest import (
     RecordedSleep,
     json_response,
     make_client,
