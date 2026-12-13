@@ -18,6 +18,8 @@ T = TypeVar("T")
 
 @dataclass(slots=True)
 class PipelineStats:
+    """Лічильники обробки, дедуплікації та фінансової статистики проходу конвеєра."""
+
     read: int = 0
     invalid: int = 0
     duplicates: int = 0
@@ -35,11 +37,15 @@ class PipelineStats:
 
     @property
     def valid(self) -> int:
+        """Повертає кількість прочитаних записів без урахування невалідних."""
         return self.read - self.invalid
 
 
 class Pipeline:
+    """Потоковий конвеєр читання, валідації, дедуплікації та обробки закупівель."""
+
     def __init__(self, sources: list[Source]) -> None:
+        """Ініціалізує конвеєр переліком джерел даних."""
         self._sources = sources
 
     def run(self) -> PipelineStats:

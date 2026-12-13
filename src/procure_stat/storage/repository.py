@@ -63,7 +63,10 @@ def _filters(
 
 
 class SqlProcurementRepository:
+    """Репозиторій закупівель на SQLAlchemy для читання, пошуку, агрегації та запису в SQLite."""
+
     def __init__(self, session: Session, batch_size: int = 1000) -> None:
+        """Ініціалізує репозиторій сесією SQLAlchemy та розміром пачки для масового запису."""
         self._session = session
         self._batch_size = batch_size
 
@@ -176,6 +179,7 @@ class SqlProcurementRepository:
         return written
 
     def _flush_fast(self, batch: list[dict[str, Any]]) -> int:
+        """Масово вставляє пачку рядків у SQLite, ігноруючи конфлікти за `id`."""
         if not batch:
             return 0
         # Використовуємо SQLite upsert (ідемпотентність через конфлікт по id)
@@ -186,10 +190,12 @@ class SqlProcurementRepository:
         return getattr(result, "rowcount", len(batch))
 
     def count(self) -> int:
+        """Повертає загальну кількість записів у таблиці закупівель."""
         result: Any = self._session.execute(select(func.count(ProcurementRow.id))).scalar_one()
         return int(result) if result is not None else 0
 
     def by_category(self, category: str) -> list[Procurement]:
+        """Повертає закупівлі за заданою категорією."""
         rows = (
             self._session.execute(select(ProcurementRow).where(ProcurementRow.category == category))
             .scalars()
@@ -198,6 +204,7 @@ class SqlProcurementRepository:
         return [row.to_domain() for row in rows]
 
     def top_companies(self, limit: int = 5) -> list[tuple[str, int]]:
+        """Повертає топ компаній за кількістю закупівель."""
         rows = list(
             self._session.execute(
                 select(ProcurementRow.company, func.count().label("n"))
@@ -211,5 +218,6 @@ class SqlProcurementRepository:
         ]
 
     def average_amount(self) -> float:
+        """Повертає середню суму закупівлі або `0.0`, якщо сум немає."""
         result: Any = self._session.execute(select(func.avg(ProcurementRow.amount))).scalar_one()
         return float(result) if result is not None else 0.0

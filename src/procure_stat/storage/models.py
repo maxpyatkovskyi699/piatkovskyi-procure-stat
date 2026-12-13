@@ -5,10 +5,12 @@ from procure_stat.domain.models import Procurement
 
 
 class Base(DeclarativeBase):
-    pass
+    """Базовий клас декларативних моделей SQLAlchemy для проєкту."""
 
 
 class ProcurementRow(Base):
+    """ORM-модель таблиці `procurements` для зберігання записів закупівель."""
+
     __tablename__ = "procurements"
 
     id: Mapped[str] = mapped_column(String, primary_key=True)

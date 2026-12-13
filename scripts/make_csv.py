@@ -1,3 +1,5 @@
+"""Генерує тестовий CSV-файл із 5000 записів закупівель у `data/procurements.csv`."""
+
 import csv
 from pathlib import Path
 
