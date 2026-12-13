@@ -4,14 +4,14 @@ import httpx
 import pytest
 
 from procure_stat.cli import build_source, main, make_client, mask_secret
-from procure_stat.errors import UnsupportedFormatError
+from procure_stat.domain.exceptions import UnsupportedFormatError
 
 from .conftest import json_response
 from .conftest import make_client as make_test_client
 
 
 def test_missing_file_exits_with_code_1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Перевіряє, що у разі відсутності вхідного файлу CLI завершується з кодом 1."""
+    """Checks that the CLI exits with code 1 when the input file is missing."""
     monkeypatch.setattr("sys.argv", ["procure-stat", str(tmp_path / "no.jsonl")])
 
     with pytest.raises(SystemExit) as exc:
@@ -21,7 +21,7 @@ def test_missing_file_exits_with_code_1(tmp_path: Path, monkeypatch: pytest.Monk
 
 
 def test_flag_beats_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Пріоритет: аргумент командного рядка > змінна середовища."""
+    """Command-line argument takes precedence over the environment variable."""
     jsonl_file = tmp_path / "data.jsonl"
     jsonl_file.write_text(
         '{"id": "1", "title": "Ремонт", "company": "АТ Укрзалізниця", "amount": 1000, "category": "Будівництво"}\n',
@@ -39,7 +39,7 @@ def test_flag_beats_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 
 def test_environment_beats_default(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Пріоритет: змінна середовища > значення за замовчуванням."""
+    """Environment variable takes precedence over the default value."""
     jsonl_file = tmp_path / "data.jsonl"
     jsonl_file.write_text(
         '{"id": "1", "title": "Ремонт", "company": "АТ Укрзалізниця", "amount": 1000, "category": "Будівництво"}\n',
@@ -73,7 +73,7 @@ def test_cli_success_output(
         assert e.code == 0
 
     captured = capsys.readouterr()
-    assert "прочитано" in captured.out.lower() or "успішно" in captured.out.lower()
+    assert "records read" in captured.out.lower() or "successfully" in captured.out.lower()
 
 
 def test_mask_secret_and_make_client() -> None:
@@ -116,8 +116,8 @@ def test_cli_db_stats_and_no_sources_error(
     main()
 
     out = capsys.readouterr().out
-    assert "Збережено у базу даних:" in out
-    assert "Час:" in out
+    assert "New records written to database:" in out
+    assert "Elapsed time:" in out
 
 
 def test_cli_with_api_url_flag(
@@ -139,4 +139,4 @@ def test_cli_with_api_url_flag(
         main()
 
     out = capsys.readouterr().out
-    assert "Прочитано записів:" in out
+    assert "Records read:" in out

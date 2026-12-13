@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
+from procure_stat.adapters.files.jsonl import JsonlSource
 from procure_stat.services.pipeline import Pipeline
-from procure_stat.sources.jsonl import JsonlSource
 
 
 def test_procurements_output_is_stable(tmp_path: Path) -> None:
@@ -15,7 +15,7 @@ def test_procurements_output_is_stable(tmp_path: Path) -> None:
             "category": "Комп'ютерна техніка",
         },
         {
-            "id": "1",  # Дублікат за id
+            "id": "1",  # id duplicate
             "title": "Закупівля комп'ютерного обладнання",
             "company": "ДП Медичні закупівлі",
             "amount": "150000",
@@ -39,7 +39,7 @@ def test_procurements_output_is_stable(tmp_path: Path) -> None:
     source = JsonlSource(file_path)
     pipeline = Pipeline([source])
 
-    # run() повертає статистику, а самі дані обробляються всередині.
+    # run() returns statistics, while the data itself is processed internally.
     stats = pipeline.run()
 
     assert stats.read == 3

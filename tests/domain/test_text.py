@@ -2,7 +2,7 @@ from procure_stat.domain.text import normalize_title
 
 
 def test_normalize_title() -> None:
-    """Перевіряє коректність нормалізації назви закупівлі (очищення зайвих пробілів тощо)."""
-    assert normalize_title("  Капітальний   ремонт  ") == "Капітальний ремонт"
-    assert normalize_title("Укрзалізниця") == "Укрзалізниця"
+    """Checks that procurement titles are normalized correctly by removing redundant whitespace."""
+    assert normalize_title("  Capital   Repair  ") == "Capital Repair"
+    assert normalize_title("Ukrzaliznytsia") == "Ukrzaliznytsia"
     assert normalize_title("   ") == ""

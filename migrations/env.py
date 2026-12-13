@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from procure_stat.storage.models import Base
+from procure_stat.adapters.persistence.models import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -18,7 +18,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-target_metadata = Base.metadata  # із чим порівнювати базу
+target_metadata = Base.metadata  # what to compare the database against
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -43,7 +43,7 @@ def run_migrations_offline() -> None:
         url=url,
         target_metadata=target_metadata,
         literal_binds=True,
-        render_as_batch=True,  # SQLite не вміє ALTER
+        render_as_batch=True,  # SQLite cannot do ALTER
         dialect_opts={"paramstyle": "named"},
     )
 

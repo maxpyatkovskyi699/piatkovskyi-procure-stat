@@ -1,4 +1,4 @@
-"""Заміряє час виконання та пікову пам'ять для читання великого JSONL через Pipeline."""
+"""Measure execution time and peak memory usage when processing a large JSONL file through the Pipeline."""
 
 import sys
 import time
@@ -7,8 +7,8 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent / "src"))
 
+from procure_stat.adapters.files.jsonl import JsonlSource
 from procure_stat.services.pipeline import Pipeline
-from procure_stat.sources.jsonl import JsonlSource
 
 PATH = Path("data/large.jsonl")
 
@@ -29,13 +29,16 @@ def greedy() -> int:
 
 def main() -> None:
     if not PATH.exists():
-        print(f"Помилка: Файл {PATH} не знайдено.")
+        print(f"Error: File {PATH} not found.")
         return
 
-    print(f"{'Підхід':<25} {'Записів':<12} {'Час (с)':<10} {"Пікова пам'ять (МБ)":<20}")
+    print(f"{'Approach':<25} {'Records':<12} {'Time (s)':<10} {'Peak memory (MB)':<20}")
     print("-" * 70)
 
-    for name, fn in (("генераторний конвеєр", lazy), ("проміжні списки", greedy)):
+    for name, fn in (
+        ("Lazy pipeline", lazy),
+        ("Intermediate lists", greedy),
+    ):
         tracemalloc.start()
         t0 = time.perf_counter()
         n = fn()

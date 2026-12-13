@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from collections.abc import Iterable, Iterator
+from typing import Any, Protocol, runtime_checkable
+
+from procure_stat.domain.models import Procurement
+from procure_stat.domain.read_models import ProcurementRecord
+
+
+class Source(Protocol):
+    """Anything that provides raw records to the pipeline."""
+
+    name: str
+
+    def read(self) -> Iterator[dict[str, Any]]:
+        """Returns an iterator of raw record dictionaries from the source."""
+        ...
+
+
+@runtime_checkable
+class ProcurementSink(Protocol):
+    """Minimal sink interface: supports only single-record and batch writes."""
+
+    def add_many(self, records: Iterable[Procurement]) -> int:
+        """Stores a batch of domain records and returns the number of inserted items."""
+        ...
+
+
+@runtime_checkable
+class ProcurementRepository(ProcurementSink, Protocol):
+    """Full repository: writing, reading, searching, and aggregation operations for the API."""
+
+    def add(self, item: Procurement) -> None:
+        """Stores a single domain procurement record."""
+        ...
+
+    def add_one(self, item: Procurement) -> ProcurementRecord:
+        """Stores a single domain record and returns its persisted representation."""
+        ...
+
+    def count(self) -> int:
+        """Returns the total number of records."""
+        ...
+
+    def get(self, record_id: str) -> ProcurementRecord | None:
+        """Returns a record by its identifier, or `None` if no matching record is found."""
+        ...
+
+    def search(
+        self,
+        company: str | None = None,
+        category: str | None = None,
+        min_amount: float | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[ProcurementRecord]:
+        """Searches records using the specified filters, limit, and offset."""
+        ...
+
+    def count_matching(
+        self,
+        company: str | None = None,
+        category: str | None = None,
+        min_amount: float | None = None,
+    ) -> int:
+        """Returns the number of records matching the filters."""
+        ...
+
+    def by_company(self, company: str) -> list[Procurement]:
+        """Returns procurements for a specific contracting company."""
+        ...
+
+    def top_companies(self, limit: int = 5) -> list[tuple[str, int]]:
+        """Returns the top companies ranked by the number of procurements."""
+        ...
+
+    def average_amount(self) -> float:
+        """Returns the average procurement amount."""
+        ...

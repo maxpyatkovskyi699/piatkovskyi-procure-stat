@@ -1,7 +1,8 @@
+
 [project]
 name = "procure-stat"
 version = "0.1.0"
-description = "Аналітична система моніторингу публічних закупівель Prozorro"
+description = "Prozorro analytical system for monitoring public procurement"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.110.0",
@@ -11,12 +12,18 @@ dependencies = [
     "psycopg2-binary>=2.9.9",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
-    "sqlalchemy>=2.0",
     "alembic>=1.13",
 ]
 
 [project.optional-dependencies]
-dev = ["ruff", "pytest", "pre-commit", "import-linter", "pytest-cov", "mypy"]
+dev = [
+    "ruff",
+    "pytest",
+    "pre-commit",
+    "import-linter",
+    "pytest-cov",
+    "mypy",
+]
 
 [project.scripts]
 procure-stat = "procure_stat.cli:main"
@@ -29,19 +36,13 @@ build-backend = "setuptools.build_meta"
 line-length = 100
 target-version = "py312"
 
-[tool.poetry.group.dev.dependencies]
-mypy = "^1.9.0"
-pydantic = "^2.6.0"
-pydantic-settings = "^2.2.0"
-
 [tool.mypy]
 python_version = "3.12"
 strict = true
 show_error_codes = true
 warn_unused_ignores = true
 mypy_path = "src"
-
-files = ["src", "tests"]
+files = ["src", "tests", "scripts", "migrations"]
 
 [[tool.mypy.overrides]]
 module = "pydantic_settings.*"
@@ -62,13 +63,22 @@ root_package = "procure_stat"
 name = "Domain is independent"
 type = "forbidden"
 source_modules = ["procure_stat.domain"]
-forbidden_modules = ["procure_stat.services", "procure_stat.sources", "procure_stat.cli"]
+forbidden_modules = [
+    "procure_stat.services",
+    "procure_stat.adapters",
+    "procure_stat.interfaces",
+    "procure_stat.cli",
+]
 
 [[tool.importlinter.contracts]]
-name = "Services do not know adapters"
+name = "Services do not know adapters or interfaces"
 type = "forbidden"
 source_modules = ["procure_stat.services"]
-forbidden_modules = ["procure_stat.sources", "procure_stat.cli"]
+forbidden_modules = [
+    "procure_stat.adapters",
+    "procure_stat.interfaces",
+    "procure_stat.cli",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

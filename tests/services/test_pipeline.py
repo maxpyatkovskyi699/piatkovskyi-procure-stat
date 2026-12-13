@@ -6,41 +6,41 @@ from procure_stat.services.pipeline import Pipeline, PipelineStats
 from tests.conftest import FakeSource
 
 ROW = {
-    "title": "Капітальний ремонт приміщення",
-    "company": "АТ Укрзалізниця",
+    "title": "Office renovation",
+    "company": "Ukrzaliznytsia",
     "amount": "496530",
-    "category": "Будівництво",
+    "category": "Construction",
 }
 
 
 def test_invalid_row_is_skipped_not_raised() -> None:
-    """Перевіряє, що невалідний рядок (без обов'язкового поля) пропускається, а не викликає помилку."""
+    """Checks that an invalid row (with a missing required field) is skipped without raising an error."""
     invalid_row = {
         "title": "",
-        "company": "АТ Укрзалізниця",
+        "company": "Ukrzaliznytsia",
         "amount": "1000",
-        "category": "Будівництво",
+        "category": "Construction",
     }
     stats = Pipeline([FakeSource([ROW, invalid_row])]).run()
     assert stats.invalid == 1 and stats.kept == 1
 
 
 def test_duplicates_across_sources() -> None:
-    """Перевіряє коректність підрахунку дублікатів з кількох джерел."""
+    """Checks that duplicates from multiple sources are counted correctly."""
     stats = Pipeline([FakeSource([ROW], "a"), FakeSource([ROW], "b")]).run()
     assert stats.duplicates == 1
     assert stats.by_source == {"a": 1}
 
 
 def test_invalid_amount_is_handled() -> None:
-    """Перевіряє, що нечислова сума не відхиляє запис, а зберігає його з обробленою сумою."""
-    row = dict(ROW, amount="некоректна_сума")
+    """Checks that a non-numeric amount does not cause a record to be rejected."""
+    row = dict(ROW, amount="invalid_amount")
     stats = Pipeline([FakeSource([row])]).run()
     assert stats.kept == 1 and stats.invalid == 0
 
 
 def test_pipeline_stream_is_lazy(row: dict[str, Any]) -> None:
-    """Перевіряє, що стрічковий конвеєр є лінивим і не читає зайвих записів із джерела."""
+    """Checks that the streaming pipeline is lazy and does not read unnecessary records."""
     consumed = 0
 
     class InfiniteSource:

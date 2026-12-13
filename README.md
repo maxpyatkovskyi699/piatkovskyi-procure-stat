@@ -5,126 +5,197 @@
 [![Mypy](https://img.shields.io/badge/Mypy-checked-blue)](https://mypy.readthedocs.io/)
 [![CodeFactor](https://www.codefactor.io/repository/github/maxpyatkovskyi699/piatkovskyi-procure-stat/badge)](https://www.codefactor.io/repository/github/maxpyatkovskyi699/piatkovskyi-procure-stat)
 
-## Про проєкт
+**Аналітична система моніторингу публічних закупівель в Україні.**  
+_An analytical system for monitoring public procurement in Ukraine._
 
-**ProcureStat** — Python-застосунок для збору, обробки та аналізу даних про публічні закупівлі в Україні. Проєкт працює з відкритим API системи Prozorro та локальними наборами даних, забезпечує валідацію записів, ідемпотентне збереження в базі даних, REST API та CLI-інтерфейс.
+[Українська](#українська) | [English](#english)
 
-## Основні можливості
+---
 
-- **Сховище даних і міграції:** декларативні моделі SQLAlchemy 2.0, патерн Repository, явне керування межами транзакцій, ідемпотентний запис без дублікатів, індексовані вибірки та версіонування схеми через Alembic.
-- **Інтеграція зовнішнього API:** HTTP-клієнт (`httpx`) з окремими таймаутами з'єднання й читання, вибірковими повторами (exponential backoff + jitter, підтримка `Retry-After`), лінивою посторінковою пагінацією та захистом токенів у логах.
-- **REST API на FastAPI:** типізовані схеми запитів і відповідей, ін'єкція залежностей (`Depends`), серверна фільтрація та пагінація, осмислені HTTP-помилки (`404`, `409`, `422`, `503`) без витоку трасування та документація OpenAPI (`/docs`).
-- **Асинхронний збирач:** паралельне отримання сторінок через `asyncio` та `asyncio.gather` з обмеженням одночасних запитів семафором, спільною політикою повторів і мостом до синхронного конвеєра обробки.
+## Українська
 
-## Архітектура та стек
+### Про проєкт
 
-<table>
-  <thead>
-    <tr>
-      <th>Рівень системи</th>
-      <th>Модуль / Стек</th>
-      <th>Призначення</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td rowspan="2"><strong>Дані та сховище</strong></td>
-      <td><code>domain/</code> (dataclasses, Pydantic)</td>
-      <td>Незмінні моделі домену, інваріанти, валідація та нормалізація вхідних записів</td>
-    </tr>
-    <tr>
-      <td><code>storage/</code> (SQLAlchemy 2.0, Alembic)</td>
-      <td>ORM-таблиці, репозиторії, транзакції, ідемпотентний запис та міграції БД</td>
-    </tr>
-    <tr>
-      <td rowspan="2"><strong>Збір та обробка</strong></td>
-      <td><code>sources/</code> (HTTPX, asyncio, Semaphore)</td>
-      <td>Синхронні й асинхронні джерела даних із таймаутами, ретраями та пагінацією</td>
-    </tr>
-    <tr>
-      <td><code>services/</code> (генераторні конвеєри)</td>
-      <td>Ледача потокова обробка, облік відхилених записів і оркестрація завантаження</td>
-    </tr>
-    <tr>
-      <td><strong>Інтерфейси</strong></td>
-      <td><code>api/</code> (FastAPI) та <code>cli.py</code></td>
-      <td>REST API з OpenAPI-документацією та консольний запуск конвеєра й експорту</td>
-    </tr>
-    <tr>
-      <td><strong>Контроль якості</strong></td>
-      <td><code>pytest</code> (модульні, інтеграційні та бенчмарк-тести за шарами), <code>mypy</code>, <code>ruff</code></td>
-      <td>Автотести за архітектурними шарами (модульні, інтеграційні, бенчмарки), сувора типізація та перевірка стилю коду</td>
-    </tr>
-  </tbody>
-</table>
+**ProcureStat** — Python-застосунок для збору, валідації, збереження та аналізу даних публічних закупівель із відкритого API Prozorro та локальних файлів (CSV, JSONL). Проєкт надає CLI-конвеєр обробки даних і REST API з інтерактивною документацією OpenAPI.
 
-## Встановлення
+### Основні можливості
 
-### 1. Клонування репозиторію
+- **Збір даних:** синхронний та асинхронний клієнти (`httpx`, `asyncio`), таймаути, повторні запити з exponential backoff і jitter, лінива пагінація та захист секретів у логах.
+- **Сховище:** SQLAlchemy 2.0, патерн Repository, транзакції, ідемпотентний запис та міграції Alembic.
+- **REST API:** FastAPI, типізовані схеми Pydantic, серверна фільтрація й пагінація, структуровані помилки та `/docs`.
+- **Якість коду:** автоматизовані тести `pytest`, перевірка типів `mypy` та лінтер `ruff`.
+
+### Архітектура та стек
+
+| Шар         | Директорія         | Призначення                                             |
+| ----------- | ------------------ | ------------------------------------------------------- |
+| Domain      | `domain/`          | Доменні моделі, винятки, парсинг, нормалізація та порти |
+| Services    | `services/`        | Бізнес-логіка, конвеєри обробки й аналітика             |
+| Adapters    | `adapters/`        | Інтеграція з Prozorro, файлами та базою даних           |
+| Interfaces  | `interfaces/`      | FastAPI-роути, схеми, залежності й обробники помилок    |
+| Entrypoints | `app.py`, `cli.py` | Точки входу для REST API та CLI                         |
+
+**Стек:** Python 3.12+, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic, HTTPX, asyncio, SQLite, pytest, Mypy, Ruff.
+
+### Швидкий старт
 
 ```bash
-git clone [https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat.git](https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat.git)
+git clone https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat.git
 cd piatkovskyi-procure-stat
-
-```
-
-### 2. Створення віртуального середовища
-
-**Windows (PowerShell):**
-
-```powershell
 python -m venv .venv
+
+# Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
 
-```
-
-**Linux / macOS:**
-
-```bash
-python3 -m venv .venv
+# Linux / macOS:
 source .venv/bin/activate
 
+pip install -e .
 ```
 
-### 3. Встановлення залежностей
+Створіть файл конфігурації `.env` на основі `.env.example`:
+
+```powershell
+# Windows PowerShell
+Copy-Item .env.example .env
+```
 
 ```bash
-python -m pip install --upgrade pip
-pip install -e .
-
+# Linux / macOS
+cp .env.example .env
 ```
 
-## Використання та міграції
-
-Застосування міграцій бази даних:
+Застосуйте міграції:
 
 ```bash
 alembic upgrade head
-
 ```
 
-Запуск обробки даних через CLI:
+### Запуск і тестування
 
 ```bash
+# CLI: обробка локального набору даних
 procure-stat data/large.jsonl --db data/procure_stat.db
 
-```
+# REST API
+uvicorn procure_stat.app:app --reload
 
-## Перевірка якості та тестування
-
-```bash
-# Основний набір тестів
+# Тести
 pytest --ignore=tests/test_storage_benchmarks.py
-
-# Тести продуктивності
-pytest tests/test_storage_benchmarks.py -s --no-cov
 
 # Перевірка типів і стилю коду
 mypy src tests
 ruff check .
-
 ```
 
-## Автор
+Інтерактивна документація API: http://127.0.0.1:8000/docs
 
-**Максим Пятковський** — GitHub: [maxpyatkovskyi699](https://github.com/maxpyatkovskyi699)
+### Основні ендпоїнти API
+
+| Метод  | Ендпоїнт                    | Призначення                      |
+| ------ | --------------------------- | -------------------------------- |
+| `GET`  | `/health`                   | Перевірка працездатності сервісу |
+| `GET`  | `/procurements`             | Отримання списку закупівель      |
+| `POST` | `/procurements`             | Створення запису закупівлі       |
+| `GET`  | `/procurements/{record_id}` | Отримання закупівлі за ID        |
+| `GET`  | `/stats`                    | Агрегована статистика            |
+
+Детальна технічна документація доступна в каталозі `docs/`.
+
+---
+
+## English
+
+### About the Project
+
+**ProcureStat** is a Python application for collecting, validating, storing, and analyzing Ukrainian public procurement data from the open Prozorro API and local datasets (CSV, JSONL). It provides a CLI data pipeline and a FastAPI REST API with interactive OpenAPI documentation.
+
+### Key Features
+
+- **Data Ingestion:** Synchronous and asynchronous clients (`httpx`, `asyncio`), timeouts, exponential backoff retries with jitter, lazy pagination, and log redaction.
+- **Persistence:** SQLAlchemy 2.0, Repository pattern, transactions, idempotent writes, and Alembic migrations.
+- **REST API:** FastAPI, typed Pydantic schemas, server-side filtering and pagination, structured error responses, and `/docs`.
+- **Code Quality:** Automated `pytest` suite, static type checking with `mypy`, and linting with `ruff`.
+
+### Architecture & Tech Stack
+
+| Layer       | Directory          | Responsibility                                               |
+| ----------- | ------------------ | ------------------------------------------------------------ |
+| Domain      | `domain/`          | Domain models, exceptions, parsing, normalization, and ports |
+| Services    | `services/`        | Business logic, processing pipelines, and analytics          |
+| Adapters    | `adapters/`        | Prozorro API, file handling, and database integration        |
+| Interfaces  | `interfaces/`      | FastAPI routes, schemas, dependencies, and error handlers    |
+| Entrypoints | `app.py`, `cli.py` | Entry points for the REST API and CLI                        |
+
+**Stack:** Python 3.12+, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic, HTTPX, asyncio, SQLite, pytest, Mypy, Ruff.
+
+### Quick Start
+
+```bash
+git clone https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat.git
+cd piatkovskyi-procure-stat
+python -m venv .venv
+
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+
+# Linux / macOS:
+source .venv/bin/activate
+
+pip install -e .
+```
+
+Create a `.env` file from `.env.example`:
+
+```powershell
+# Windows PowerShell
+Copy-Item .env.example .env
+```
+
+```bash
+# Linux / macOS
+cp .env.example .env
+```
+
+Apply database migrations:
+
+```bash
+alembic upgrade head
+```
+
+### Usage & Testing
+
+```bash
+# CLI: process a local dataset
+procure-stat data/large.jsonl --db data/procure_stat.db
+
+# Start the REST API
+uvicorn procure_stat.app:app --reload
+
+# Run tests
+pytest --ignore=tests/test_storage_benchmarks.py
+
+# Check types and code style
+mypy src tests
+ruff check .
+```
+
+Interactive API documentation: http://127.0.0.1:8000/docs
+
+### Main API Endpoints
+
+| Method | Endpoint                    | Description                    |
+| ------ | --------------------------- | ------------------------------ |
+| `GET`  | `/health`                   | Check service health           |
+| `GET`  | `/procurements`             | Retrieve procurement records   |
+| `POST` | `/procurements`             | Create a procurement record    |
+| `GET`  | `/procurements/{record_id}` | Retrieve a procurement by ID   |
+| `GET`  | `/stats`                    | Retrieve aggregated statistics |
+
+Detailed technical documentation is available in the `docs/` directory.
+
+---
+
+## Автор / Author
+
+**Максим Пятковський / Maksym Piatkovskyi** — [GitHub](https://github.com/maxpyatkovskyi699)

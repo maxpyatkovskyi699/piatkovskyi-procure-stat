@@ -8,7 +8,7 @@ from typing import Any, TypeVar
 from pydantic import ValidationError
 
 from ..domain.models import Procurement
-from .ports import ProcurementRepository, Source
+from ..domain.ports import ProcurementRepository, Source
 from .schemas import ProcurementIn
 
 logger = logging.getLogger(__name__)
@@ -18,7 +18,7 @@ T = TypeVar("T")
 
 @dataclass(slots=True)
 class PipelineStats:
-    """Лічильники обробки, дедуплікації та фінансової статистики проходу конвеєра."""
+    """Counters for processing, deduplication, and financial statistics of a pipeline run."""
 
     read: int = 0
     invalid: int = 0
@@ -28,7 +28,7 @@ class PipelineStats:
     by_source: Counter[str] = field(default_factory=Counter)
     by_category: Counter[str] = field(default_factory=Counter)
 
-    # Фінансова статистика сум закупівель
+    # Financial statistics of procurement amounts
     amount_sum: int | float = 0
     amount_min: int | float | None = None
     amount_max: int | float | None = None
@@ -37,19 +37,19 @@ class PipelineStats:
 
     @property
     def valid(self) -> int:
-        """Повертає кількість прочитаних записів без урахування невалідних."""
+        """Returns the number of records read, excluding invalid records."""
         return self.read - self.invalid
 
 
 class Pipeline:
-    """Потоковий конвеєр читання, валідації, дедуплікації та обробки закупівель."""
+    """Streaming pipeline for reading, validating, deduplicating, and processing procurements."""
 
     def __init__(self, sources: list[Source]) -> None:
-        """Ініціалізує конвеєр переліком джерел даних."""
+        """Initializes the pipeline with a list of data sources."""
         self._sources = sources
 
     def run(self) -> PipelineStats:
-        """Головний сценарій запуску конвеєра для всіх джерел з потоковою обробкою."""
+        """Main pipeline execution flow for all sources using streaming processing."""
         stats = PipelineStats()
         logger.info("start processing %d source(s)", len(self._sources))
 
@@ -66,14 +66,14 @@ class Pipeline:
         return stats
 
     def run_into(self, repository: ProcurementRepository) -> PipelineStats:
-        """Веде потік вакансій/закупівель одразу у сховище через репозиторій та збирає статистику."""
+        """Streams procurements directly into storage through the repository and collects statistics."""
         stats = PipelineStats()
         logger.info("start pipeline run_into storage")
 
-        # Отримуємо сирий потік (джерело, об'єкт)
+        # Obtaining a raw stream (source, object)
         raw_stream = self.stream(stats)
 
-        # Ланцюжок, який одночасно збирає статистику (через обгортку) і віддає далі самі об'єкти для репозиторію
+        # A chain that simultaneously collects statistics (via a wrapper) and passes the objects themselves on to the repository.
         def instrumented_stream() -> Iterator[Procurement]:
             for source_name, procurement in raw_stream:
                 stats.kept += 1
@@ -81,7 +81,7 @@ class Pipeline:
                 self._process_one(procurement, stats)
                 yield procurement
 
-        # Передаємо оброблений потік у репозиторій (тут можна обрати швидкий метод, якщо він є)
+        # Pass the processed stream to the repository (a fast method can be chosen here, if available)
         if hasattr(repository, "add_many_fast"):
             stats.written = repository.add_many_fast(instrumented_stream())
         else:
@@ -99,7 +99,7 @@ class Pipeline:
         return stats
 
     def stream(self, stats: PipelineStats) -> Iterator[tuple[str, Procurement]]:
-        """Стрімить та валідує дані з усіх джерел разом із назвою джерела."""
+        """Streams and validates data from all sources together with the source name."""
         seen: set[str] = set()
         for source in self._sources:
             source_name = getattr(source, "name", source.__class__.__name__)
@@ -108,7 +108,7 @@ class Pipeline:
                 yield source_name, procurement
 
     def collect(self, items: Iterable[tuple[str, Procurement]], stats: PipelineStats) -> None:
-        """Збирає статистику та обробляє кожен елемент."""
+        """Collects statistics and processes each item."""
         for source_name, procurement in items:
             stats.kept += 1
             stats.by_source[source_name] += 1
@@ -119,7 +119,7 @@ class Pipeline:
         rows: Iterable[dict[str, Any]],
         stats: PipelineStats,
     ) -> Iterator[Procurement]:
-        """Парсить сирі словники у доменні об'єкти Procurement."""
+        """Parses raw dictionaries into Procurement domain objects."""
         for row in rows:
             stats.read += 1
             try:
@@ -135,7 +135,7 @@ class Pipeline:
         stats: PipelineStats,
         seen: set[str],
     ) -> Iterator[Procurement]:
-        """Видаляє дублікати закупівель та фіксує їх у статистиці."""
+        """Removes duplicate procurements and records them in the statistics."""
         for procurement in items:
             if procurement.key in seen:
                 stats.duplicates += 1
@@ -145,7 +145,7 @@ class Pipeline:
 
     @staticmethod
     def _process_one(procurement: Procurement, stats: PipelineStats) -> None:
-        """Оновлює статистику за категоріями та фінансовими показниками для однієї закупівлі."""
+        """Updates category and financial statistics for a single procurement."""
         if procurement.category:
             stats.by_category[procurement.category] += 1
 
@@ -165,7 +165,7 @@ class Pipeline:
 
 
 def batched(iterable: Iterable[T], n: int) -> Iterator[tuple[T, ...]]:  # noqa: UP047
-    """Розбиває ітератор на батчі фіксованого розміру."""
+    """Splits an iterator into batches of a fixed size."""
     if n < 1:
         raise ValueError("n must be at least one")
     it = iter(iterable)

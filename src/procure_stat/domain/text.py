@@ -1,28 +1,28 @@
-# Зміна A: перша нова функція (реверс слова)
+# Change A: First new function (reverse a string)
 def reverse_text(raw: str) -> str:
-    """Повертає рядок у зворотному порядку символів."""
+    """Returns the string with its characters in reverse order."""
     return raw[::-1]
 
 
 def normalize_title(raw: str) -> str:
-    """Нормалізує назву закупівлі, видаляючи зайві пробіли.
+    """Normalizes a procurement title by removing extra whitespace.
 
     Args:
-        raw (str): Початковий рядок із назвою.
+        raw (str): The original title string.
 
     Returns:
-        str: Нормалізований рядок або порожній рядок, якщо вхідні дані порожні.
+        str: The normalized string, or an empty string if the input is empty.
     """
-    # Перевірка на None або порожній рядок (після видалення зовнішніх пробілів)
+    # Check for None or an empty string (after stripping leading and trailing whitespace).
     if not raw or not raw.strip():
         return ""
 
-    # Очищення від крайових пробілів та нормалізація внутрішніх пробілів
+    # Remove leading and trailing whitespace and normalize internal whitespace.
     cleaned_raw = raw.strip()
     return " ".join(cleaned_raw.split())
 
 
-# Зміна B: друга нова функція (перша літера велика)
+# Change B: Second new function (capitalize the first letter)
 def capitalize_text(raw: str) -> str:
-    """Переводить перший символ рядка у верхній регістр, а решту — у нижній."""
+    """Converts the first character of the string to uppercase and the remaining characters to lowercase."""
     return raw.capitalize()

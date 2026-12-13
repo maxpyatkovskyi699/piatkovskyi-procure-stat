@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
+from procure_stat.adapters.files.jsonl import JsonlSource
 from procure_stat.config import mask
-from procure_stat.errors import SourceError
+from procure_stat.domain.exceptions import SourceError
 from procure_stat.services.pipeline import Pipeline
-from procure_stat.sources.jsonl import JsonlSource
 from tests.conftest import ROW, FakeSource
 
 

@@ -5,7 +5,7 @@ HIGH_VALUE_THRESHOLD = 1_000_000
 
 @dataclass(frozen=True, slots=True)
 class Procurement:
-    """Незмінна доменна модель запису про закупівлю з перевіркою інваріантів."""
+    """Immutable domain model for a procurement record with invariant validation."""
 
     id: str | None
     title: str
@@ -27,13 +27,13 @@ class Procurement:
 
     @property
     def key(self) -> str:
-        """Повертає ключ дедуплікації: `id` або комбінацію `title:company`."""
-        # Якщо є id — використовуємо його, інакше дедуплікуємо за сукупністю полів
+        """Returns the deduplication key: `id` or a combination of `title:company`."""
+        # If an ID exists, use it; otherwise, deduplicate based on a combination of fields.
         if self.id:
             return self.id
         return f"{self.title}:{self.company}"
 
     @property
     def is_high_value(self) -> bool:
-        """Повертає `True`, якщо сума закупівлі задана і досягає порогу `HIGH_VALUE_THRESHOLD`."""
+        """Returns `True` if the procurement amount is specified and meets the `HIGH_VALUE_THRESHOLD`."""
         return self.amount is not None and self.amount >= HIGH_VALUE_THRESHOLD

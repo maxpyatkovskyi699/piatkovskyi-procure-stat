@@ -4,10 +4,10 @@ from typing import Any
 from procure_stat.services.pipeline import Pipeline, PipelineStats
 
 ROW = {
-    "title": "Капітальний ремонт приміщення",
-    "company": "АТ Укрзалізниця",
+    "title": "Office renovation",
+    "company": "Ukrzaliznytsia",
     "amount": "496530",
-    "category": "Будівництво",
+    "category": "Construction",
 }
 
 
@@ -21,9 +21,9 @@ class FakeSource:
 
 
 def test_multiple_sources_aggregation() -> None:
-    """Перевіряє коректну агрегацію та розподіл записів з кількох різних джерел."""
-    row1 = dict(ROW, title="Закупівля 1")
-    row2 = dict(ROW, title="Закупівля 2")
+    """Checks that records from multiple sources are correctly aggregated and distributed."""
+    row1 = dict(ROW, title="Procurement 1")
+    row2 = dict(ROW, title="Procurement 2")
 
     source1 = FakeSource([row1], "jsonl")
     source2 = FakeSource([row2], "csv")
@@ -38,9 +38,9 @@ def test_multiple_sources_aggregation() -> None:
 
 
 def test_financial_metrics_calculation() -> None:
-    """Перевіряє правильність розрахунку мінімальної, максимальної та загальної суми."""
-    row_cheap = dict(ROW, title="Закупівля А", amount="100")
-    row_expensive = dict(ROW, title="Закупівля Б", amount="300")
+    """Checks the calculation of minimum, maximum, and total procurement amounts."""
+    row_cheap = dict(ROW, title="Procurement A", amount="100")
+    row_expensive = dict(ROW, title="Procurement B", amount="300")
 
     source = FakeSource([row_cheap, row_expensive])
     stats: PipelineStats = Pipeline([source]).run()
@@ -52,13 +52,13 @@ def test_financial_metrics_calculation() -> None:
 
 
 def test_categories_counter() -> None:
-    """Перевіряє підрахунок кількості закупівель за категоріями."""
-    row_it1 = dict(ROW, title="ІТ послуги 1", category="ІТ")
-    row_build = dict(ROW, title="Будівництво 1", category="Будівництво")
-    row_it2 = dict(ROW, title="ІТ послуги 2", category="ІТ")
+    """Checks that the number of procurements is correctly counted by category."""
+    row_it1 = dict(ROW, title="IT Services 1", category="IT")
+    row_build = dict(ROW, title="Construction 1", category="Construction")
+    row_it2 = dict(ROW, title="IT Services 2", category="IT")
 
     source = FakeSource([row_it1, row_build, row_it2])
     stats: PipelineStats = Pipeline([source]).run()
 
-    assert stats.by_category["ІТ"] == 2
-    assert stats.by_category["Будівництво"] == 1
+    assert stats.by_category["IT"] == 2
+    assert stats.by_category["Construction"] == 1
