@@ -1,17 +1,17 @@
-"""Підставний API для заняття № 10 (адаптація під закупівлі / тендери).
+"""Mock API for Assignment 10 (adapted for procurements and tenders).
 
-Сервер запускають в окремому вікні термінала:
+Start the server in a separate terminal window:
     python scripts/fake_api.py --port 8099
 
-Маршрути:
-    /tenders?page=1&per_page=100  — нормальна посторінкова видача (за усталенням 250 записів)
-    /flaky                        — 500, 500, далі 200 (по колу)
-    /throttled                    — 429 з заголовком Retry-After: 1, далі 200 (по колу)
-    /missing                      — завжди 404
-    /slow                         — відповідає із затримкою (за усталенням 5 с)
-    /broken                       — 200 з тілом, яке не є валідним JSON
-    /stats                        — скільки запитів і зʼєднань отримав сервер
-    /reset                        — обнулити лічильники без перезапуску сервера
+Routes:
+    /tenders?page=1&per_page=100  — standard paginated response (250 records by default)
+    /flaky                        — returns 500, 500, then 200 (repeats cyclically)
+    /throttled                    — returns 429 with the Retry-After: 1 header, then 200 (repeats cyclically)
+    /missing                      — always returns 404
+    /slow                         — responds with a delay (5 seconds by default)
+    /broken                       — returns 200 with a body that is not valid JSON
+    /stats                        — returns the number of requests and connections received by the server
+    /reset                        — reset counters without restarting the server
 """
 
 from __future__ import annotations
@@ -106,8 +106,8 @@ def _check_unique(items: list[dict[str, Any]]) -> None:
     keys = {(item["title"], item["procuring_entity"]) for item in items}
     if len(keys) != len(items):
         raise RuntimeError(
-            f"набір містить дублікати: {len(items)} записів, "
-            f"{len(keys)} унікальних пар «назва + замовник»"
+            f"Dataset contains duplicates: {len(items)} records, "
+            f"{len(keys)} unique title-procuring entity pairs"
         )
 
 
@@ -255,7 +255,9 @@ class FakeApiHandler(BaseHTTPRequestHandler):
         page = _positive(query, "page", default=1)
         per_page = _positive(query, "per_page", default=DEFAULT_PER_PAGE)
         if page is None or per_page is None:
-            self._json(HTTPStatus.BAD_REQUEST, {"error": "page і per_page мають бути цілими > 0"})
+            self._json(
+                HTTPStatus.BAD_REQUEST, {"error": "page and per_page must be positive integers"}
+            )
             return
 
         per_page = min(per_page, MAX_PER_PAGE)
@@ -274,7 +276,7 @@ class FakeApiHandler(BaseHTTPRequestHandler):
     def _flaky(self, number: int) -> None:
         if number % 3 in (1, 2):
             self._json(
-                HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "тимчасовий збій", "attempt": number}
+                HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "temporary failure", "attempt": number}
             )
         else:
             self._json(HTTPStatus.OK, {"items": self.tenders[:3], "attempt": number})
@@ -283,7 +285,7 @@ class FakeApiHandler(BaseHTTPRequestHandler):
         if number % 2 == 1:
             self._json(
                 HTTPStatus.TOO_MANY_REQUESTS,
-                {"error": "забагато запитів", "attempt": number},
+                {"error": "too many requests", "attempt": number},
                 extra={"Retry-After": "1"},
             )
         else:
@@ -318,7 +320,7 @@ class FakeApiHandler(BaseHTTPRequestHandler):
 
 
 class ParallelReadyThreadingHTTPServer(ThreadingHTTPServer):
-    """ThreadingHTTPServer зі збільшеною чергою вхідних з'єднань для паралельних запитів."""
+    """ThreadingHTTPServer with an increased incoming connection backlog for concurrent requests."""
 
     request_queue_size = 128
     daemon_threads = True
@@ -353,53 +355,64 @@ def make_server(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Підставний API для заняття № 10 (закупівлі)")
-    parser.add_argument("--host", default=DEFAULT_HOST, help=f"адреса (усталено {DEFAULT_HOST})")
+    parser = argparse.ArgumentParser(description="Mock API for Assignment 10 (procurements)")
+    parser.add_argument(
+        "--host",
+        default=DEFAULT_HOST,
+        help=f"server address (default: {DEFAULT_HOST})",
+    )
     parser.add_argument(
         "--port",
         type=int,
         default=DEFAULT_PORT,
-        help=f"порт (усталено {DEFAULT_PORT}); 0 — обере система",
+        help=f"server port (default: {DEFAULT_PORT}); 0 lets the system choose",
     )
     parser.add_argument(
         "--count",
         type=int,
         default=DEFAULT_COUNT,
-        help=f"скільки закупівель у наборі (усталено {DEFAULT_COUNT})",
+        help=f"number of procurement records (default: {DEFAULT_COUNT})",
     )
     parser.add_argument(
         "--slow",
         type=float,
         default=DEFAULT_SLOW,
-        help=f"затримка маршруту /slow у секундах (усталено {DEFAULT_SLOW:g})",
+        help=f"delay for the /slow route in seconds (default: {DEFAULT_SLOW:g})",
     )
-    parser.add_argument("--quiet", action="store_true", help="не друкувати кожен запит")
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="suppress individual request logs",
+    )
 
     args = parser.parse_args(argv)
     if args.count < 1:
-        parser.error("--count має бути додатним")
+        parser.error("--count must be a positive integer")
 
     try:
         server = make_server(args.host, args.port, args.count, args.slow, args.quiet)
     except OSError as exc:
-        print(f"не вдалося зайняти {args.host}:{args.port} — {exc}", file=sys.stderr)
         print(
-            "порт уже зайнятий попереднім запуском; зупиніть його "
-            "або візьміть інший номер ключем --port",
+            f"Unable to bind to {args.host}:{args.port} - {exc}",
+            file=sys.stderr,
+        )
+        print(
+            "The port may already be in use. Stop the previous server "
+            "or specify a different port using --port.",
             file=sys.stderr,
         )
         return 1
 
     bound = server.socket.getsockname()
     host, port = str(bound[0]), int(bound[1])
-    print(f"Підставний API слухає http://{host}:{port}")
-    print(f"Закупівель у наборі: {args.count}")
+    print(f"Mock API listening at http://{host}:{port}")
+    print(f"Procurement records: {args.count}")
     sys.stdout.flush()
 
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nсервер зупинено")
+        print("\nServer stopped")
     finally:
         server.server_close()
 

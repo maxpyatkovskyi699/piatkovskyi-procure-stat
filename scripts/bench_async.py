@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-"""Бенчмарк синхронного та асинхронного завантаження сторінок із порівнянням із теорією й CPU-дослід."""
+"""Benchmark synchronous and asynchronous page loading, compare results with theoretical estimates, and run a CPU-bound experiment."""
 
 import asyncio
 import math
@@ -39,12 +39,12 @@ def cpu_work(_: int = 0) -> int:
 
 
 def run_cpu_experiment(tasks: int = 4) -> None:
-    # 1. Послідовно
+    # 1. Sequential execution
     t0 = time.perf_counter()
     seq_res = [cpu_work() for _ in range(tasks)]
     t_seq = time.perf_counter() - t0
 
-    # 2. У потоках через asyncio.to_thread
+    # 2. Thread-based execution using asyncio.to_thread
     async def _in_threads() -> list[int]:
         return list(await asyncio.gather(*(asyncio.to_thread(cpu_work) for _ in range(tasks))))
 
@@ -52,7 +52,7 @@ def run_cpu_experiment(tasks: int = 4) -> None:
     thr_res = asyncio.run(_in_threads())
     t_thr = time.perf_counter() - t0
 
-    # 3. У процесах через ProcessPoolExecutor
+    # 3. Process-based execution using ProcessPoolExecutor
     t0 = time.perf_counter()
     with ProcessPoolExecutor(max_workers=tasks) as pool:
         proc_res = list(pool.map(cpu_work, range(tasks)))
@@ -60,17 +60,17 @@ def run_cpu_experiment(tasks: int = 4) -> None:
 
     assert seq_res == thr_res == proc_res
 
-    print("\n=== CPU-bound дослід (4 задачі) ===")
-    print(f"Послідовно:            {t_seq:.3f} с (*1.00)")
-    print(f"У потоках (asyncio):   {t_thr:.3f} с (*{t_seq / t_thr:.2f})")
-    print(f"У процесах (pool):     {t_proc:.3f} с (*{t_seq / t_proc:.2f})")
+    print("\n=== CPU-bound experiment (4 tasks) ===")
+    print(f"Sequential:             {t_seq:.3f} s (*1.00)")
+    print(f"Threads (asyncio):      {t_thr:.3f} s (*{t_seq / t_thr:.2f})")
+    print(f"Processes (pool):       {t_proc:.3f} s (*{t_seq / t_proc:.2f})")
 
 
 def main() -> None:
     sync_time, total_items = measure_sync()
     pages = math.ceil(total_items / PER_PAGE)
-    print(f"Записів: {total_items}, сторінок (per_page={PER_PAGE}): {pages}")
-    print(f"Послідовно (ApiSource): {sync_time:.3f} с")
+    print(f"Records: {total_items}, pages (per_page={PER_PAGE}): {pages}")
+    print(f"Sequential (ApiSource): {sync_time:.3f} s")
 
     results: list[tuple[int, int, float]] = []
     for c in CONCURRENCY_VALUES:
@@ -79,16 +79,18 @@ def main() -> None:
         waves = math.ceil(max(pages - 1, 0) / c) if pages > 1 else 0
         results.append((c, waves, elapsed))
         speedup = sync_time / elapsed if elapsed > 0 else 0.0
-        print(f"Семафор {c:2d}: {elapsed:.3f} с (*{speedup:.2f}, хвиль після 1-ї: {waves})")
+        print(
+            f"Semaphore {c:2d}: {elapsed:.3f} s (*{speedup:.2f}, waves after first page: {waves})"
+        )
 
-    # Оцінка середньої затримки однієї сторінки за послідовним проходом
+    # Estimate the average page latency from the sequential run
     per_page_delay = sync_time / max(pages, 1)
-    print("\n=== Порівняння з теорією ===")
-    print("Семафор | Хвиль (після стор. 1) | Теорія (с) | Факт (с) | Накладні (с)")
+    print("\n=== Theoretical comparison ===")
+    print("Semaphore | Waves (after page 1) | Theory (s) | Actual (s) | Overhead (s)")
     for c, waves, elapsed in results:
         theory = waves * per_page_delay
         overhead = elapsed - theory
-        print(f"{c:7d} | {waves:21d} | {theory:10.3f} | {elapsed:8.3f} | {overhead:12.3f}")
+        print(f"{c:9d} | {waves:21d} | {theory:10.3f} | {elapsed:10.3f} | {overhead:12.3f}")
 
     run_cpu_experiment(4)
 

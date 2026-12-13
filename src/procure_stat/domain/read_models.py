@@ -6,7 +6,7 @@ from decimal import Decimal
 
 @dataclass(frozen=True, slots=True)
 class ProcurementRecord:
-    """Модель запису закупівлі для читання та відповідей API (з ідентифікатором сховища)."""
+    """Read model for procurement records and API responses, including the storage identifier."""
 
     id: str
     title: str

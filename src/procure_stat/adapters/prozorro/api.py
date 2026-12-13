@@ -13,7 +13,7 @@ DEFAULT_MAX_PAGES = 100
 
 
 class ApiSource:
-    """Джерело тендерних даних із HTTP/REST API з підтримкою одного запиту та пагінації."""
+    """Tender data source using an HTTP/REST API with support for single requests and pagination."""
 
     def __init__(
         self,
@@ -26,9 +26,9 @@ class ApiSource:
         retry_policy: RetryPolicy | None = None,
         per_page: int = 100,
     ) -> None:
-        """Ініціалізує клієнт джерела API, параметри пагінації та політику повторів."""
+        """Initializes the API source client, pagination settings, and retry policy."""
         if per_page < 1:
-            raise ValueError("per_page має бути >= 1")
+            raise ValueError("per_page has to be >= 1")
         self.name: str = name
         self._base_url: str = base_url.rstrip("/") + "/"
         self._path: str = path.lstrip("/")
@@ -39,41 +39,41 @@ class ApiSource:
         self._owns_client: bool = client is None
 
     def _build_url(self) -> str:
-        """Формує повний URL запиту з базової адреси та шляху ресурсу."""
+        """Builds the full request URL from the base URL and resource path."""
         return urljoin(self._base_url, self._path)
 
     def _get_client(self) -> httpx.Client:
-        """Повертає наявний `httpx.Client` або створює новий із заданим таймаутом."""
+        """Returns the existing `httpx.Client` or creates a new one with the specified timeout."""
         if self._client is None:
             self._client = httpx.Client(timeout=self._timeout)
         return self._client
 
     def close(self) -> None:
-        """Закриває внутрішній httpx.Client, якщо він створювався самим джерелом."""
+        """Closes the internal httpx.Client if it was created by the source itself."""
         if self._owns_client and self._client is not None:
             self._client.close()
             self._client = None
 
     def _parse_items(self, payload: Any) -> list[dict[str, Any]]:
-        """Перевіряє структуру JSON-відповіді та повертає список словників елементів."""
+        """Validates the JSON response structure and returns a list of item dictionaries."""
         raw_items: Any
         if isinstance(payload, list):
             raw_items = payload
         elif isinstance(payload, dict) and isinstance(payload.get("items"), list):
             raw_items = payload["items"]
         else:
-            raise SourceError(f"{self._path}: неочікувана структура відповіді")
+            raise SourceError(f"{self._path}: unexpected response structure")
 
         items: list[dict[str, Any]] = []
         for item in raw_items:
             if not isinstance(item, dict):
-                raise SourceError(f"{self._path}: елементи відповіді мають бути словниками")
+                raise SourceError(f"{self._path}: response elements must be dictionaries")
             items.append({str(k): v for k, v in item.items()})
 
         return items
 
     def _read_page(self, params: Mapping[str, str | int] | None = None) -> list[dict[str, Any]]:
-        """Виконує один HTTP-запит і повертає список сирих словників записів."""
+        """Performs a single HTTP request and returns a list of raw record dictionaries."""
         url = self._build_url()
         client = self._get_client()
         response = get_with_retries(
@@ -86,7 +86,7 @@ class ApiSource:
         try:
             payload: Any = response.json()
         except ValueError as exc:
-            raise SourceError(f"{self._path}: невалідний JSON у відповіді") from exc
+            raise SourceError(f"{self._path}: invalid JSON in response") from exc
 
         return self._parse_items(payload)
 
@@ -96,7 +96,7 @@ class ApiSource:
         *,
         max_pages: int | None = DEFAULT_MAX_PAGES,
     ) -> Iterator[dict[str, Any]]:
-        """Ліниво віддає записи з API посторінково відповідно до протоколу Source."""
+        """Lazily yields records from the API page by page according to the Source protocol."""
         if params is not None:
             yield from self._read_page(params=params)
             return
@@ -111,14 +111,14 @@ class ApiSource:
         per_page: int | None = None,
         max_pages: int | None = DEFAULT_MAX_PAGES,
     ) -> Iterator[list[dict[str, Any]]]:
-        """Ліниво читає сторінки поспіль, зупиняючись на порожній або неповній сторінці."""
+        """Lazily reads consecutive pages, stopping when an empty or incomplete page is encountered."""
         if start_page < 1:
-            raise ValueError("start_page має бути >= 1")
+            raise ValueError("start_page has to be >= 1")
         page_size = per_page if per_page is not None else self._per_page
         if page_size < 1:
-            raise ValueError("per_page має бути >= 1")
+            raise ValueError("per_page has to be >= 1")
         if max_pages is not None and max_pages < 1:
-            raise ValueError("max_pages має бути >= 1")
+            raise ValueError("max_pages has to be >= 1")
 
         page = start_page
         fetched_pages = 0
@@ -129,9 +129,7 @@ class ApiSource:
                 break
 
             if max_pages is not None and fetched_pages >= max_pages:
-                raise SourceError(
-                    f"{self._path}: перевищено ліміт сторінок (max_pages={max_pages})"
-                )
+                raise SourceError(f"{self._path}: page limit exceeded (max_pages={max_pages})")
 
             yield items
             fetched_pages += 1
@@ -148,7 +146,7 @@ class ApiSource:
         per_page: int | None = None,
         max_pages: int | None = DEFAULT_MAX_PAGES,
     ) -> list[dict[str, Any]]:
-        """Збирає всі записи з усіх сторінок у єдиний список."""
+        """Collects all records from all pages into a single list."""
         collected: list[dict[str, Any]] = []
         for page_items in self.iter_pages(
             start_page=start_page,

@@ -14,7 +14,7 @@ class FakeSource:
 
 
 def test_empty_source_pipeline() -> None:
-    """Перевіряє поведінку пайплайну з порожнім джерелом даних."""
+    """Checks the pipeline behavior when processing an empty data source."""
     source = FakeSource([])
     pipeline = Pipeline([source])
     stats: PipelineStats = pipeline.run()

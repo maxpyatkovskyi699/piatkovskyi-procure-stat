@@ -12,33 +12,33 @@ from procure_stat.adapters.prozorro.http_client import RetryPolicy
 from procure_stat.domain.exceptions import SourceError
 
 CATEGORIES = [
-    "Електроенергія",
-    "Комп'ютерна техніка",
-    "Канцелярські товари",
-    "Будівельні роботи",
-    "Транспортні послуги",
-    "Медичне обладнання",
+    "Electricity",
+    "Computer equipment",
+    "Office supplies",
+    "Construction works",
+    "Transportation services",
+    "Medical equipment",
 ]
 
 COMPANIES = [
-    "ДП Медичні закупівлі України",
-    "АТ Укрзалізниця",
-    "КП Київпастранс",
-    "Департамент освіти і науки",
-    "Виконавчий комітет міської ради",
-    "КНП Міська клінічна лікарня",
+    "State Enterprise Medical Procurement of Ukraine",
+    "Ukrzaliznytsia JSC",
+    "Kyivpastrans Municipal Enterprise",
+    "Department of Education and Science",
+    "City Council Executive Committee",
+    "Municipal Clinical Hospital",
 ]
 
 
 def _make_records(count: int) -> list[dict[str, Any]]:
-    """Генерує записи у форматі таблиці procurements (id, title, company, amount, category)."""
+    """Generates records in the procurements table format (id, title, company, amount, category)."""
     records: list[dict[str, Any]] = []
     for i in range(count):
         num = i + 1
         records.append(
             {
                 "id": str(uuid.uuid5(uuid.NAMESPACE_DNS, f"procure-stat-item-{num}")),
-                "title": f"закупівля товарів та послуг №{num}",
+                "title": f"procurement of goods and services #{num}",
                 "company": COMPANIES[i % len(COMPANIES)],
                 "amount": None if num % 7 == 0 else float(100_000 + num * 12_500),
                 "category": CATEGORIES[i % len(CATEGORIES)],
@@ -48,7 +48,7 @@ def _make_records(count: int) -> list[dict[str, Any]]:
 
 
 class Recorder:
-    """Підставний транспорт на базі httpx.MockTransport для перевірки пагінації, помилок і семафора."""
+    """Mock transport based on httpx.MockTransport for testing pagination, errors, and semaphore behavior."""
 
     def __init__(
         self,
@@ -125,7 +125,7 @@ def test_all_pages_are_collected(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_semaphore_limits_simultaneous_requests(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Понад задану межу одночасних запитів бути не має."""
+    """The number of concurrent requests must not exceed the specified limit."""
     recorder = Recorder(total=900, page_size=100, delay=0.02)
     _install_mock(monkeypatch, recorder)
 
@@ -153,7 +153,7 @@ def test_order_matches_sequential_and_each_page_requested_once(
 
 
 def test_missing_total_raises_source_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Відсутність total у відповіді API має викликати SourceError."""
+    """A missing total field in the API response must raise SourceError."""
     no_total = Recorder(total=None, page_size=100)
     _install_mock(monkeypatch, no_total)
 
@@ -162,7 +162,7 @@ def test_missing_total_raises_source_error(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_short_first_page_does_not_raise(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Коротка перша сторінка (менше записів, ніж per_page, при наявному total) не має падати."""
+    """A short first page (fewer records than per_page, with total present) must not cause an error."""
     short_first = Recorder(total=35, page_size=100)
     _install_mock(monkeypatch, short_first)
 
@@ -187,7 +187,7 @@ def test_error_on_any_page_stops_collection(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_waiting_does_not_block_the_event_loop(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Пауза між спробами має звільняти цикл подій для інших задач."""
+    """A delay between retries must allow other tasks to run in the event loop."""
     recorder = Recorder(
         total=200,
         page_size=100,
@@ -209,14 +209,14 @@ def test_waiting_does_not_block_the_event_loop(monkeypatch: pytest.MonkeyPatch) 
 
     async def fetch_task() -> None:
         await source.fetch_all()
-        events.append("запит")
+        events.append("request")
 
     async def neighbor_task() -> None:
         await asyncio.sleep(0.005)
-        events.append("сусідня задача")
+        events.append("concurrent task")
 
     async def go() -> list[str]:
         await asyncio.gather(fetch_task(), neighbor_task())
         return events
 
-    assert asyncio.run(go()) == ["сусідня задача", "запит"]
+    assert asyncio.run(go()) == ["concurrent task", "request"]

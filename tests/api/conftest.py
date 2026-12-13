@@ -19,7 +19,7 @@ from procure_stat.interfaces.api.deps import get_repository
 
 @pytest.fixture()
 def sqlite_engine() -> Generator[Any, None, None]:
-    """Окрема in-memory SQLite БД зі StaticPool для ізольованих юніт/інтеграційних тестів API."""
+    """Creates an isolated in-memory SQLite database with StaticPool for API unit and integration tests."""
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -35,7 +35,7 @@ def sqlite_engine() -> Generator[Any, None, None]:
 
 @pytest.fixture()
 def db_session(sqlite_engine: Any) -> Generator[Session, None, None]:
-    """Сесія поверх тестової БД."""
+    """Creates a session connected to the test database."""
     session_factory = sessionmaker(bind=sqlite_engine, expire_on_commit=False)
     session = session_factory()
     try:
@@ -46,7 +46,7 @@ def db_session(sqlite_engine: Any) -> Generator[Session, None, None]:
 
 @pytest.fixture()
 def client(db_session: Session) -> Generator[TestClient, None, None]:
-    """FastAPI TestClient із підміненим репозиторієм на тестову сесію."""
+    """Creates a FastAPI TestClient with the repository overridden to use the test session."""
     repo = SqlProcurementRepository(db_session)
 
     def _override_repo() -> SqlProcurementRepository:
@@ -62,7 +62,7 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
 
 @pytest.fixture()
 def seeded_client(client: TestClient, db_session: Session) -> TestClient:
-    """Клієнт із набором тестових закупівель для фільтрів, пагінації та статистики."""
+    """Creates a client populated with test procurements for filtering, pagination, and statistics."""
     items = [
         Procurement(
             id="proc-001",

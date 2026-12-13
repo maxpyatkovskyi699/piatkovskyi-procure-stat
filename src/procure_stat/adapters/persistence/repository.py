@@ -14,11 +14,11 @@ from procure_stat.domain.read_models import ProcurementRecord
 
 
 def _to_row(procurement: Procurement) -> dict[str, Any]:
-    """Конвертує об'єкт закупівлі у словник для бази даних із детермінованим генератором ID."""
+    """Converts a procurement object into a database dictionary using a deterministic ID generator."""
     if procurement and procurement.id:
         row_id = str(procurement.id)
     else:
-        # Формуємо стабільний унікальний рядок-ключ із наявних полів об'єкта для uuid5
+        # Construct a stable, unique key string from the object's available fields for uuid5
         unique_string = (
             f"{getattr(procurement, 'title', '')}_"
             f"{getattr(procurement, 'company', '')}_"
@@ -36,7 +36,7 @@ def _to_row(procurement: Procurement) -> dict[str, Any]:
 
 
 def _to_record(row: ProcurementRow) -> ProcurementRecord:
-    """Конвертує ORM-рядок сховища у модель читання з ідентифікатором."""
+    """Converts a repository ORM row into a read model with an identifier."""
     return ProcurementRecord(
         id=str(row.id),
         title=row.title,
@@ -51,7 +51,7 @@ def _filters(
     category: str | None = None,
     min_amount: float | None = None,
 ) -> list[ColumnElement[bool]]:
-    """Умови відбору, спільні для вибірки та підрахунку."""
+    """Filter conditions shared by record retrieval and counting."""
     conditions: list[ColumnElement[bool]] = []
     if company is not None:
         conditions.append(ProcurementRow.company == company)
@@ -63,27 +63,27 @@ def _filters(
 
 
 class SqlProcurementRepository:
-    """Репозиторій закупівель на SQLAlchemy для читання, пошуку, агрегації та запису в SQLite."""
+    """SQLAlchemy procurement repository for reading, searching, aggregation, and writing to SQLite."""
 
     def __init__(self, session: Session, batch_size: int = 1000) -> None:
-        """Ініціалізує репозиторій сесією SQLAlchemy та розміром пачки для масового запису."""
+        """Initializes the repository with a SQLAlchemy session and batch size for bulk writes."""
         self._session = session
         self._batch_size = batch_size
 
     def _flush(self, batch: list[dict[str, Any]]) -> int:
-        """Ідемпотентно переносить пачку словників рядків у поточну сесію через merge."""
+        """Idempotently merges a batch of row dictionaries into the current session."""
         for row_data in batch:
             stmt = ProcurementRow(**row_data)
             self._session.merge(stmt)
         return len(batch)
 
     def add(self, item: Procurement) -> None:
-        """Додати один запис до бази даних (ідемпотентно через merge)."""
+        """Adds a single record to the database (idempotently using merge)."""
         model = ProcurementRow.from_domain(item)
         self._session.merge(model)
 
     def add_one(self, item: Procurement) -> ProcurementRecord:
-        """Додає один запис ідемпотентно та повертає збережену модель читання."""
+        """Idempotently adds a single record and returns the persisted read model."""
         row_data = _to_row(item)
         row = ProcurementRow(**row_data)
         merged = self._session.merge(row)
@@ -91,7 +91,7 @@ class SqlProcurementRepository:
         return _to_record(merged)
 
     def get(self, record_id: str) -> ProcurementRecord | None:
-        """Повертає запис за ідентифікатором або None, якщо запис не знайдено."""
+        """Returns a record by ID, or None if the record is not found."""
         row = self._session.get(ProcurementRow, record_id)
         if row is None:
             return None
@@ -105,11 +105,11 @@ class SqlProcurementRepository:
         limit: int = 20,
         offset: int = 0,
     ) -> list[ProcurementRecord]:
-        """Повертає відфільтровану й детерміновано відсортовану сторінку записів."""
+        """Returns a filtered and deterministically sorted page of records."""
         if limit < 1:
-            raise ValueError("limit має бути >= 1")
+            raise ValueError("limit has to be >= 1")
         if offset < 0:
-            raise ValueError("offset має бути >= 0")
+            raise ValueError("offset has to be >= 0")
 
         statement = select(ProcurementRow)
         for condition in _filters(
@@ -130,7 +130,7 @@ class SqlProcurementRepository:
         category: str | None = None,
         min_amount: float | None = None,
     ) -> int:
-        """Підраховує кількість записів за тими самими умовами фільтрації."""
+        """Counts records using the same filtering conditions."""
         statement = select(func.count(ProcurementRow.id))
         for condition in _filters(
             company=company,
@@ -143,7 +143,7 @@ class SqlProcurementRepository:
         return int(result) if result is not None else 0
 
     def by_company(self, company: str) -> list[Procurement]:
-        """Повертає закупівлі за конкретною компанією-замовником."""
+        """Returns procurements for a specific contracting company."""
         rows = (
             self._session.execute(select(ProcurementRow).where(ProcurementRow.company == company))
             .scalars()
@@ -152,7 +152,7 @@ class SqlProcurementRepository:
         return [row.to_domain() for row in rows]
 
     def add_many(self, procurements: Iterable[Procurement]) -> int:
-        """Записує пачками; повторний запуск не створює дублікатів (через merge)."""
+        """Writes records in batches; repeated execution does not create duplicates (using merge)."""
         written = 0
         batch: list[dict[str, Any]] = []
         for procurement in procurements:
@@ -165,7 +165,7 @@ class SqlProcurementRepository:
         return written
 
     def add_many_fast(self, procurements: Iterable[Procurement]) -> int:
-        """Швидкий масовий запис пачками без індивідуальних SELECT (швидше у ~20 разів)."""
+        """Fast bulk batch insertion without individual SELECT queries (approximately 20 times faster)."""
         written = 0
         batch: list[dict[str, Any]] = []
 
@@ -179,10 +179,10 @@ class SqlProcurementRepository:
         return written
 
     def _flush_fast(self, batch: list[dict[str, Any]]) -> int:
-        """Масово вставляє пачку рядків у SQLite, ігноруючи конфлікти за `id`."""
+        """Bulk-inserts a batch of rows into SQLite, ignoring conflicts on `id`."""
         if not batch:
             return 0
-        # Використовуємо SQLite upsert (ідемпотентність через конфлікт по id)
+        # Using SQLite upsert (idempotency via ID conflict)
         stmt = sqlite_insert(ProcurementRow).values(batch)
         stmt = stmt.on_conflict_do_nothing(index_elements=["id"])
 
@@ -190,12 +190,12 @@ class SqlProcurementRepository:
         return getattr(result, "rowcount", len(batch))
 
     def count(self) -> int:
-        """Повертає загальну кількість записів у таблиці закупівель."""
+        """Returns the total number of records in the procurements table."""
         result: Any = self._session.execute(select(func.count(ProcurementRow.id))).scalar_one()
         return int(result) if result is not None else 0
 
     def by_category(self, category: str) -> list[Procurement]:
-        """Повертає закупівлі за заданою категорією."""
+        """Returns procurements for the specified category."""
         rows = (
             self._session.execute(select(ProcurementRow).where(ProcurementRow.category == category))
             .scalars()
@@ -204,7 +204,7 @@ class SqlProcurementRepository:
         return [row.to_domain() for row in rows]
 
     def top_companies(self, limit: int = 5) -> list[tuple[str, int]]:
-        """Повертає топ компаній за кількістю закупівель."""
+        """Returns the top companies ranked by the number of procurements."""
         rows = list(
             self._session.execute(
                 select(ProcurementRow.company, func.count().label("n"))
@@ -218,6 +218,6 @@ class SqlProcurementRepository:
         ]
 
     def average_amount(self) -> float:
-        """Повертає середню суму закупівлі або `0.0`, якщо сум немає."""
+        """Returns the average procurement amount, or `0.0` if no amounts are available."""
         result: Any = self._session.execute(select(func.avg(ProcurementRow.amount))).scalar_one()
         return float(result) if result is not None else 0.0

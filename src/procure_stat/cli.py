@@ -22,12 +22,15 @@ from .domain.ports import Source
 from .logging_setup import setup
 from .services.pipeline import Pipeline, PipelineStats
 
-FACTORIES: dict[str, Callable[[Path], Source]] = {".jsonl": JsonlSource, ".csv": CsvSource}
+FACTORIES: dict[str, Callable[[Path], Source]] = {
+    ".jsonl": JsonlSource,
+    ".csv": CsvSource,
+}
 logger = logging.getLogger(__name__)
 
 
 def mask_secret(token: str | None) -> str:
-    """Маскує секрет, залишаючи видимими лише останні 4 символи."""
+    """Masks a secret, leaving only the last four characters visible."""
     if not token:
         return "<none>"
     if len(token) <= 12:
@@ -59,7 +62,7 @@ def make_client(
 
 
 def run_with_storage(sources: list[Source], db_path: Path) -> PipelineStats:
-    """Створює схему, якщо її немає, і пише потік закупівель у базу."""
+    """Creates the database schema if it does not exist and streams procurement records into the database."""
     engine = make_engine(db_path)
     Base.metadata.create_all(engine)
 
@@ -84,9 +87,9 @@ def _build_api_source(
     token: str | None,
     clients_to_close: list[httpx.Client],
 ) -> Source:
-    """Визначає тип API-джерела на основі прапорця --async-api."""
+    """Selects the API source type based on the --async-api flag."""
     if args.concurrency < 1:
-        raise SourceError("--concurrency має бути >= 1")
+        raise SourceError("--concurrency must be greater than or equal to 1")
 
     if args.async_api:
         headers = {"Authorization": f"Bearer {token}"} if token else None
@@ -104,46 +107,46 @@ def _build_api_source(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="procure-stat",
-        description="Аналітична система моніторингу публічних закупівель Prozorro",
+        description="Analytical system for monitoring Ukrainian public procurement",
     )
     parser.add_argument(
         "paths",
         nargs="*",
         type=Path,
-        help="Шляхи до файлів з даними (необов'язково, якщо вказано --api-url)",
+        help="Paths to input data files (optional when --api-url is provided)",
     )
     parser.add_argument(
         "--api-url",
         default=None,
-        help="Базовий URL HTTP/REST API (перекриває значення з конфігурації)",
+        help="Base URL of the HTTP/REST API (overrides the configuration value)",
     )
     parser.add_argument(
         "--db",
         type=Path,
         default=None,
-        help="Шлях до файлу SQLite бази даних (якщо вказано, дані зберігаються у БД)",
+        help="Path to the SQLite database file (enables database persistence)",
     )
     parser.add_argument(
         "--stats",
         "-s",
         action="store_true",
-        help="вивести детальну статистику обробки конвеєра",
+        help="Display detailed pipeline processing statistics",
     )
     parser.add_argument(
         "--log-level",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
-        help="перекриває значення з .env і змінних середовища",
+        help="Override the log level from .env and environment variables",
     )
     parser.add_argument(
         "--async-api",
         action="store_true",
-        help="використовувати асинхронний збір даних з API",
+        help="Use asynchronous API data collection",
     )
     parser.add_argument(
         "--concurrency",
         type=int,
         default=10,
-        help="максимальна кількість одночасних запитів для --async-api (за замовчуванням: 10)",
+        help="Maximum number of concurrent requests for --async-api (default: 10)",
     )
     return parser
 
@@ -162,58 +165,68 @@ def main(argv: list[str] | None = None) -> None:
     sources: list[Source] = []
 
     try:
-        sources = [build_source(p) for p in args.paths]
+        sources = [build_source(path) for path in args.paths]
 
         base_url = args.api_url or getattr(settings, "api_base_url", None)
         api_token = getattr(settings, "api_token", None)
+
         if base_url:
-            logger.info("джерело API: %s (токен %s)", base_url, mask_secret(api_token))
+            logger.info(
+                "API source: %s (token: %s)",
+                base_url,
+                mask_secret(api_token),
+            )
             sources.append(_build_api_source(args, base_url, api_token, clients_to_close))
 
         if not sources:
-            raise SourceError("не вказано жодного джерела: файл або --api-url")
+            raise SourceError("No data source specified: provide an input file or --api-url")
 
         if args.db:
             stats = run_with_storage(sources, args.db)
         else:
             pipeline = Pipeline(sources)
             stats = pipeline.run()
+
     except ProcureStatError as exc:
         logger.error("%s", exc)
         raise SystemExit(1) from exc
+
     finally:
         for source in sources:
             close_fn = getattr(source, "close", None)
             if callable(close_fn):
                 close_fn()
+
         for client in clients_to_close:
             client.close()
 
     _, peak_bytes = tracemalloc.get_traced_memory()
     tracemalloc.stop()
+
     elapsed_seconds = time.perf_counter() - start_time
     peak_mb = peak_bytes / (1024 * 1024)
 
     if args.db:
-        print(f"Збережено у базу даних: {args.db}")
-        print(f"Записано в БД нових рядків: {stats.written}")
+        print(f"Database: {args.db}")
+        print(f"New records written to database: {stats.written}")
 
-    print(f"Прочитано записів: {stats.read}")
-    print(f"Відхилено: {stats.invalid}")
-    print(f"Дублікатів: {stats.duplicates}")
-    print(f"Залишилось: {stats.kept}")
+    print(f"Records read: {stats.read}")
+    print(f"Invalid records: {stats.invalid}")
+    print(f"Duplicates: {stats.duplicates}")
+    print(f"Records retained: {stats.kept}")
 
     if hasattr(stats, "by_source") and stats.by_source:
         for name, count in stats.by_source.items():
-            print(f"з {name}: {count}")
+            print(f"From {name}: {count}")
 
     if args.stats:
         if hasattr(stats, "amount_min") and stats.amount_min is not None:
             print(
-                f"Сума закупівель (грн): min={stats.amount_min} "
+                f"Procurement amounts (UAH): min={stats.amount_min} "
                 f"max={stats.amount_max} avg={stats.amount_avg:.0f}"
             )
-        print(f"\nЧас: {elapsed_seconds:.2f} с, пік пам'яті: {peak_mb:.1f} МБ")
+
+        print(f"\nElapsed time: {elapsed_seconds:.2f} s, peak memory: {peak_mb:.1f} MB")
 
 
 if __name__ == "__main__":

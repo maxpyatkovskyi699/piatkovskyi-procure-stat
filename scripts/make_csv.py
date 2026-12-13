@@ -1,4 +1,4 @@
-"""Генерує тестовий CSV-файл із 5000 записів закупівель у `data/procurements.csv`."""
+"""Generates a test CSV file containing 5,000 procurement records in `data/procurements.csv`."""
 
 import csv
 from pathlib import Path
@@ -44,7 +44,7 @@ def main() -> None:
                 }
             )
 
-    print(f"Успішно згенеровано 5000 рядків у файл: {output_path}")
+    print(f"5,000 rows successfully generated to the file: {output_path}")
 
 
 if __name__ == "__main__":

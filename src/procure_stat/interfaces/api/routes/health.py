@@ -11,7 +11,7 @@ RepoDep = Depends(get_repository)
 
 
 class HealthOut(BaseModel):
-    """Стан сервісу та кількість записів у сховищі."""
+    """Service status and the number of records in storage."""
 
     status: str = "ok"
     procurements: int = Field(ge=0)
@@ -19,5 +19,5 @@ class HealthOut(BaseModel):
 
 @router.get("/health", response_model=HealthOut)
 def health(repo: ProcurementRepository = RepoDep) -> HealthOut:
-    """Перевіряє доступність API та повертає кількість закупівель."""
+    """Checks API availability and returns the number of procurements."""
     return HealthOut(status="ok", procurements=repo.count())

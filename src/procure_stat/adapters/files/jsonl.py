@@ -10,16 +10,16 @@ logger = logging.getLogger(__name__)
 
 
 class JsonlSource:
-    """Джерело даних із файлу JSON Lines з лінивим читанням рядків."""
+    """JSON Lines file data source with lazy line-by-line reading."""
 
     name = "jsonl"
 
     def __init__(self, path: Path) -> None:
-        """Ініціалізує шлях до JSONL-файлу."""
+        """Initializes the JSONL file path."""
         self._path = path
 
     def read(self) -> Iterator[dict[str, Any]]:
-        """Ліниво читає файл у UTF-8 та віддає валідні JSON-рядки як словники."""
+        """Lazily reads a file in UTF-8 and yields valid JSON lines as dictionaries."""
         try:
             handle = self._path.open(encoding="utf-8")
         except OSError as exc:
@@ -37,7 +37,7 @@ class JsonlSource:
 
 
 def read_rows(path: Path) -> Iterator[dict[str, Any]]:
-    """Читає звичайний JSON-файл (масив об'єктів) та повертає ітератор словників."""
+    """Reads a standard JSON file (an array of objects) and returns an iterator of dictionaries."""
     path = Path(path)
     try:
         with path.open("r", encoding="utf-8") as f:
@@ -55,7 +55,7 @@ def read_rows(path: Path) -> Iterator[dict[str, Any]]:
 
 
 def read_rows_jsonl(path: Path) -> Iterator[dict[str, Any]]:
-    """Ледаче читання файлу JSON Lines (один об'єкт на рядок)."""
+    """Lazy reading of a JSON Lines file (one object per line)."""
     path = Path(path)
     with path.open("r", encoding="utf-8") as f:
         for line_no, line in enumerate(f, start=1):

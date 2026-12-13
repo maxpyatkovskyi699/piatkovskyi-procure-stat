@@ -26,7 +26,7 @@ class Settings(BaseSettings):
 
 
 def mask(secret: str) -> str:
-    """Лишає видимими лише останні чотири символи."""
+    """Leaves only the last four characters visible."""
     if len(secret) <= 4:
         return "****"
     return "*" * (len(secret) - 4) + secret[-4:]

@@ -5,11 +5,11 @@ from procure_stat.domain.models import Procurement
 
 
 class Base(DeclarativeBase):
-    """Базовий клас декларативних моделей SQLAlchemy для проєкту."""
+    """Base class for the project's SQLAlchemy declarative models."""
 
 
 class ProcurementRow(Base):
-    """ORM-модель таблиці `procurements` для зберігання записів закупівель."""
+    """ORM model for the `procurements` table used to store procurement records."""
 
     __tablename__ = "procurements"
 
@@ -21,7 +21,7 @@ class ProcurementRow(Base):
 
     @classmethod
     def from_domain(cls, item: Procurement) -> "ProcurementRow":
-        """Створює рядок бази даних із доменної моделі."""
+        """Creates a database row from a domain model."""
         return cls(
             id=item.id,
             title=item.title,
@@ -31,7 +31,7 @@ class ProcurementRow(Base):
         )
 
     def to_domain(self) -> Procurement:
-        """Перетворює рядок бази даних у доменну модель."""
+        """Converts a database row into a domain model."""
         return Procurement(
             id=self.id,
             title=self.title,

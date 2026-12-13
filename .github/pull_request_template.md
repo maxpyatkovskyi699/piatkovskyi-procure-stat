@@ -1,23 +1,22 @@
-﻿## Що зроблено
+﻿## What has been done
 
-- Реалізовано функцію `normalize_title` для очищення та приведення назв закупівель до нижнього регістру.
-- Додано допоміжні функції `reverse_text` та `capitalize_text` у модуль `text.py`.
-- Оновлено `README.md` із описом та прикладом використання функції нормалізації.
-- Додано шаблон Pull Request `.github/pull_request_template.md`.
+-
+-
+-
+-
 
-## Навіщо
+## Why
 
-- Для забезпечення єдиного стандарту обробки текстових назв у предметній області проєкту.
-- Для стандартизації процесу створення Pull Request у майбутніх внесках.
+-
+-
 
-## Як перевірити
+## How to verify
 
-1. Запустити перевірку коду та форматування: `ruff check .` та `ruff format --check .`.
-2. Відкрити `src/procure_stat/domain/text.py` та перевірити наявність нових функцій.
-3. Ознайомитися з оновленою документацією у `README.md`.
+1. Run code checks and formatting: `ruff check .` and `ruff format --check .`.
+2. Review the updated documentation in `README.md`.
 
-## Чек-лист автора
+## Author's Checklist
 
-- [x] ruff check і ruff format пройдені
-- [x] коміти атомарні, повідомлення осмислені
-- [x] секрети й тимчасові файли не потрапили в діф
+- [x] `ruff check` and `ruff format` passed
+- [x] Commits are atomic, and messages are meaningful
+- [x] No secrets or temporary files included in the diff

@@ -7,13 +7,13 @@ from procure_stat.domain.models import Procurement
 
 
 def make(**overrides: Any) -> Procurement:
-    """Будує валідну закупівлю, замінюючи лише потрібні поля."""
+    """Constructs a valid procurement, replacing only the necessary fields."""
     data: dict[str, Any] = {
         "id": "UA-100",
-        "title": "Капітальний ремонт приміщення",
-        "company": "АТ Укрзалізниця",
+        "title": "Major building renovation",
+        "company": "Ukrzaliznytsia JSC",
         "amount": 496530,
-        "category": "Будівництво",
+        "category": "Construction",
     }
     data.update(overrides)
     return Procurement(**data)
@@ -31,34 +31,34 @@ def make(**overrides: Any) -> Procurement:
     ],
 )
 def test_invalid_procurement_rejected(overrides: dict[str, Any]) -> None:
-    """Перевіряє, що невалідні параметри закупівлі відхиляються."""
+    """Checks that invalid procurement parameters are rejected."""
     with pytest.raises(ValueError):
         make(**overrides)
 
 
 def test_frozen_model_is_hashable() -> None:
-    a = Procurement("UA-1", "Ноутбуки", "ТОВ Вектор", 100, "IT")
-    b = Procurement("UA-1", "Ноутбуки", "ТОВ Вектор", 100, "IT")
+    a = Procurement("UA-1", "Laptops", "Vector LLC", 100, "IT")
+    b = Procurement("UA-1", "Laptops", "Vector LLC", 100, "IT")
 
-    # Перевірка хешованості та порівняння однакових об'єктів у set
+    # Checks hashability and equality of identical objects in a set
     assert len({a, b}) == 1
 
 
 def test_valid_procurement_creation() -> None:
-    """Перевіряє коректність створення валідного об'єкта та роботу його властивостей."""
+    """Checks valid object creation and the behavior of its properties."""
     p = make(id="UA-100")
     assert p.key == "UA-100"
 
 
 def test_frozen_model_is_immutable() -> None:
-    """Перевіряє, що модель є незмінною (frozen), і спроба зміни поля викликає помилку."""
+    """Checks that the model is immutable (frozen) and modifying a field raises an error."""
     p = make()
     with pytest.raises(FrozenInstanceError):
-        p.title = "Нова назва"  # type: ignore[misc]
+        p.title = "New title"  # type: ignore[misc]
 
 
 def test_procurement_set_deduplication() -> None:
-    """Перевіряє, що дві ідентичні закупівлі зливаються в множині (працює дедублікація)."""
+    """Checks that two identical procurements are treated as one in a set (deduplication)."""
     a = make()
     b = make()
     assert len({a, b}) == 1
@@ -75,5 +75,5 @@ def test_procurement_set_deduplication() -> None:
     ],
 )
 def test_is_high_value(amount: int | None, expected: bool) -> None:
-    """Перевіряє бізнес-логіку визначення великих закупівель."""
+    """Checks the business logic for identifying high-value procurements."""
     assert make(amount=amount).is_high_value is expected

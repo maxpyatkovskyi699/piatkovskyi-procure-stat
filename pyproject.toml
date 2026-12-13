@@ -2,7 +2,7 @@
 [project]
 name = "procure-stat"
 version = "0.1.0"
-description = "Аналітична система моніторингу публічних закупівель Prozorro"
+description = "Prozorro analytical system for monitoring public procurement"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.110.0",

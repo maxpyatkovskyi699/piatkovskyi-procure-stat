@@ -16,7 +16,7 @@ RETRYABLE_STATUS: frozenset[int] = frozenset({408, 429, 500, 502, 503, 504})
 
 @dataclass(frozen=True, slots=True)
 class RetryPolicy:
-    """Політика повторних запитів з експоненційною затримкою та jitter."""
+    """Retry policy with exponential backoff and jitter."""
 
     attempts: int = 4
     backoff_base: float = 0.5
@@ -24,18 +24,18 @@ class RetryPolicy:
     jitter: float = 0.25
 
     def __post_init__(self) -> None:
-        """Перевіряє коректність параметрів політики повторів та затримок."""
+        """Validates the retry policy and delay parameters."""
         if self.attempts < 1:
-            raise ValueError("attempts має бути >= 1")
+            raise ValueError("attempts has to be >= 1")
         if self.backoff_base < 0:
-            raise ValueError("backoff_base має бути >= 0")
+            raise ValueError("backoff_base has to be >= 0")
         if self.backoff_cap < 0:
-            raise ValueError("backoff_cap має бути >= 0")
+            raise ValueError("backoff_cap has to be >= 0")
         if self.jitter < 0:
-            raise ValueError("jitter має бути >= 0")
+            raise ValueError("jitter has to be >= 0")
 
     def delay(self, attempt: int) -> float:
-        """Обчислює затримку перед наступною спробою (1-based номер поточної спроби)."""
+        """Calculates the delay before the next attempt (the current attempt number is 1-based)."""
         step = max(0, attempt - 1)
         raw = min(self.backoff_cap, self.backoff_base * (2**step))
         jitter_offset = (
@@ -45,7 +45,7 @@ class RetryPolicy:
 
 
 def retry_after(response: httpx.Response, now: datetime | None = None) -> float | None:
-    """Зчитує заголовок Retry-After (у секундах або HTTP-даті) та повертає затримку в секундах."""
+    """Reads the Retry-After header (in seconds or as an HTTP date) and returns the delay in seconds."""
     raw_value = response.headers.get("Retry-After")
     if not raw_value:
         return None
@@ -80,7 +80,7 @@ def get_with_retries(
     params: Mapping[str, str | int] | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> httpx.Response:
-    """Виконує GET-запит із повторами на мережевих збоях та ретраєбельних HTTP-статусах."""
+    """Performs a GET request with retries for network failures and retryable HTTP status codes."""
     last_error: Exception | None = None
 
     for attempt in range(1, policy.attempts + 1):
@@ -104,4 +104,4 @@ def get_with_retries(
         header_delay = retry_after(response)
         sleep(header_delay if header_delay is not None else policy.delay(attempt))
 
-    raise SourceError(f"{url}: вичерпано {policy.attempts} спроб") from last_error
+    raise SourceError(f"{url}: exhausted {policy.attempts} attempts") from last_error

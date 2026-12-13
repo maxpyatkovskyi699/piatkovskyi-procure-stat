@@ -19,14 +19,14 @@ RepoDep = Depends(get_repository)
 
 
 def _commit_if_session_present(repo: ProcurementRepository) -> None:
-    """Фіксує транзакцію, якщо репозиторій тримає активну SQLAlchemy-сесію."""
+    """Commits the transaction if the repository has an active SQLAlchemy session."""
     session: Any = getattr(repo, "_session", None)
     if session is not None and hasattr(session, "commit"):
         session.commit()
 
 
 def _make_record_id(title: str, company: str | None) -> str:
-    """Формує стабільний ідентифікатор за парою title + company."""
+    """Generates a stable identifier based on the title + company pair."""
     key = f"{title}::{(company or '').strip()}"
     return str(uuid.uuid5(uuid.NAMESPACE_URL, key))
 
@@ -36,7 +36,7 @@ def _has_duplicate_pair(
     title: str,
     company: str | None,
 ) -> bool:
-    """Перевіряє наявність закупівлі з такою самою парою назва + компанія."""
+    """Checks whether a procurement with the same title + company pair already exists."""
     if not company:
         return False
 
@@ -67,7 +67,7 @@ def list_procurements(
     offset: int = Query(default=0, ge=0),
     repo: ProcurementRepository = RepoDep,
 ) -> ProcurementListOut:
-    """Повертає відфільтрований список закупівель із пагінацією."""
+    """Returns a filtered list of procurements with pagination."""
     items = repo.search(
         company=company,
         category=category,
@@ -94,7 +94,7 @@ def get_procurement(
     record_id: str,
     repo: ProcurementRepository = RepoDep,
 ) -> ProcurementOut:
-    """Повертає закупівлю за ID або 404, якщо її немає."""
+    """Returns a procurement by ID, or a 404 response if it does not exist."""
     record = repo.get(record_id)
 
     if record is None:
@@ -115,7 +115,7 @@ def create_procurement(
     payload: ProcurementCreateIn,
     repo: ProcurementRepository = RepoDep,
 ) -> ProcurementOut:
-    """Створює закупівлю; повертає 409 при дублікаті пари title + company."""
+    """Creates a procurement and returns 409 if the title + company pair is a duplicate."""
     if _has_duplicate_pair(repo, title=payload.title, company=payload.company):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

@@ -11,7 +11,7 @@ from procure_stat.interfaces.api.deps import get_repository
 
 
 def _find_error_loc(payload: dict[str, Any], field_name: str) -> list[Any] | None:
-    """Повертає loc для помилки 422, пов'язаної із заданим полем/параметром."""
+    """Returns the loc value for a 422 error associated with the specified field or parameter."""
     for err in payload.get("detail", []):
         loc = err.get("loc", [])
         if field_name in loc:
@@ -260,7 +260,7 @@ def test_storage_failure_returns_503() -> None:
 
 
 def test_data_survives_between_requests(real_client: TestClient) -> None:
-    """Різні запити — різні сесії, але та сама база."""
+    """Different requests mean different sessions, but the same database."""
     created = real_client.post(
         "/procurements",
         json={
@@ -297,6 +297,6 @@ def test_duplicate_create_returns_409_and_keeps_storage_idempotent(
     res2 = client.post("/procurements", json=duplicate_with_different_amount)
     assert res2.status_code == 409
 
-    # Стан сховища залишається незмінним (ідемпотентність за кількістю записів)
+    # The repository state remains unchanged (idempotency in terms of record count)
     health = client.get("/health").json()
     assert health["procurements"] == 1

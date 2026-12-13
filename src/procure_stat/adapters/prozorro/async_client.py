@@ -19,7 +19,7 @@ async def aget_with_retries(
     params: Mapping[str, str | int] | None = None,
     sleep: Sleeper = asyncio.sleep,
 ) -> httpx.Response:
-    """Виконує асинхронний GET-запит із повторами на мережевих збоях та ретраєбельних HTTP-статусах."""
+    """Performs an asynchronous GET request with retries for network failures and retryable HTTP status codes."""
     last_error: Exception | None = None
 
     for attempt in range(1, policy.attempts + 1):
@@ -34,7 +34,7 @@ async def aget_with_retries(
 
         if response.status_code not in RETRYABLE_STATUS:
             if response.is_error:
-                raise SourceError(f"{url} -> HTTP {response.status_code}")
+                raise SourceError(f"{url} -> HTTe {response.status_code}")
             return response
 
         if attempt == policy.attempts:
@@ -43,4 +43,4 @@ async def aget_with_retries(
         header_delay = retry_after(response)
         await sleep(header_delay if header_delay is not None else policy.delay(attempt))
 
-    raise SourceError(f"{url}: вичерпано {policy.attempts} спроб") from last_error
+    raise SourceError(f"{url}: exhausted {policy.attempts} attempts") from last_error

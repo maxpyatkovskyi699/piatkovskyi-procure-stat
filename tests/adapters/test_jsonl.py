@@ -11,7 +11,7 @@ from procure_stat.domain.exceptions import SourceError
 
 
 def test_jsonl_source_success(tmp_path: Path) -> None:
-    # Перевіряємо успішне читання та ігнорування порожніх рядків
+    # Verify successful reading and skipping of blank lines.
     file_path = tmp_path / "something.jsonl"
     file_path.write_text('{"id": "1"}\n\n{"id": "2"}\n', encoding="utf-8")
 
@@ -25,7 +25,7 @@ def test_jsonl_source_success(tmp_path: Path) -> None:
 def test_malformed_line_is_skipped_and_logged(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Перевіряє, що битий рядок у JSONL пропускається, логується, а валідні дані зчитуються."""
+    """Checks that a malformed JSONL line is skipped and logged while valid data is read."""
     path = tmp_path / "broken.jsonl"
     path.write_text('{"title": "Ремонт"}\n{not json}\n{"title": "Будівництво"}\n', encoding="utf-8")
 

@@ -7,12 +7,12 @@ from procure_stat.domain.text import normalize_title
 
 
 def _clean_spaces(value: str) -> str:
-    """Прибирає зайві пробіли по краях та всередині рядка."""
+    """Removes leading, trailing, and redundant internal whitespace."""
     return " ".join(value.strip().split())
 
 
 class ProcurementOut(BaseModel):
-    """Закупівля у відповіді API."""
+    """Procurement data in an API response."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -24,12 +24,12 @@ class ProcurementOut(BaseModel):
 
     @classmethod
     def of(cls, record: ProcurementRecord) -> ProcurementOut:
-        """Будує схему відповіді з моделі читання сховища."""
+        """Builds an API response schema from a storage read model."""
         return cls.model_validate(record)
 
 
 class ProcurementListOut(BaseModel):
-    """Пагінований список закупівель разом із загальною кількістю збігів."""
+    """Paginated list of procurements together with the total number of matching records."""
 
     items: list[ProcurementOut]
     total: int = Field(ge=0)
@@ -38,17 +38,17 @@ class ProcurementListOut(BaseModel):
 
 
 class ProcurementCreateIn(BaseModel):
-    """Дані, які клієнт має право надіслати для створення запису."""
+    """Data that a client is allowed to submit when creating a record."""
 
     title: str = Field(min_length=1, max_length=500)
-    company: str = Field(default="Невідомо", min_length=1)
+    company: str = Field(default="Unknown", min_length=1)
     amount: float | None = Field(default=None, gt=0)
-    category: str = Field(default="Загальне", min_length=1)
+    category: str = Field(default="General", min_length=1)
 
     @field_validator("title")
     @classmethod
     def normalize_title_field(cls, value: str) -> str:
-        """Очищає, нормалізує заголовок і відхиляє порожнє значення."""
+        """Cleans and normalizes the title, rejecting empty values."""
         cleaned = _clean_spaces(value)
         normalized = normalize_title(cleaned).strip()
         if not normalized:
@@ -58,7 +58,7 @@ class ProcurementCreateIn(BaseModel):
     @field_validator("company", "category")
     @classmethod
     def normalize_required_text(cls, value: str) -> str:
-        """Очищає пробіли в обов'язковому текстовому полі й перевіряє, що воно не порожнє."""
+        """Normalizes whitespace in a required text field and ensures that it is not empty."""
         cleaned = _clean_spaces(value)
         if not cleaned:
             raise ValueError("Field cannot be empty")

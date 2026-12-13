@@ -11,7 +11,7 @@ RepoDep = Depends(get_repository)
 
 
 class StatsSummaryOut(BaseModel):
-    """Агрегована статистика по закупівлях."""
+    """Aggregated procurement statistics."""
 
     total: int = Field(ge=0)
     average_amount: float = Field(ge=0.0)
@@ -20,7 +20,7 @@ class StatsSummaryOut(BaseModel):
 
 @router.get("/stats", response_model=StatsSummaryOut)
 def stats_summary(repo: ProcurementRepository = RepoDep) -> StatsSummaryOut:
-    """Повертає базову аналітику по закупівлях."""
+    """Returns basic procurement analytics."""
     return StatsSummaryOut(
         total=repo.count(),
         average_amount=repo.average_amount(),

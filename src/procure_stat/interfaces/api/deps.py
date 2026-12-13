@@ -16,13 +16,13 @@ from procure_stat.domain.ports import ProcurementRepository
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    """Повертає закешовані налаштування застосунку."""
+    """Returns the cached application settings."""
     return Settings()
 
 
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
-    """Двигун бази – один на процес: він тримає пул зʼєднань."""
+    """A single database engine is used per process and maintains the connection pool."""
     engine = make_engine(get_settings().db_path)
     Base.metadata.create_all(engine)
     return engine
@@ -30,12 +30,12 @@ def get_engine() -> Engine:
 
 @lru_cache(maxsize=1)
 def get_session_maker() -> sessionmaker[Session]:
-    """Фабрика сесій поверх закешованого рушія."""
+    """Creates a session factory using the cached engine."""
     return make_session_maker(get_engine())
 
 
 def get_session() -> Generator[Session, None, None]:
-    """Віддає сесію на запит і закриває її після завершення."""
+    """Provides a database session for a request and closes it when the request is complete."""
     session = get_session_maker()()
     try:
         yield session
@@ -47,5 +47,5 @@ SessionDep = Depends(get_session)
 
 
 def get_repository(session: Session = SessionDep) -> ProcurementRepository:
-    """Повертає репозиторій закупівель для поточного запиту."""
+    """Returns the procurement repository for the current request."""
     return SqlProcurementRepository(session)

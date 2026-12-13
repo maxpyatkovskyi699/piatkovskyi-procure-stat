@@ -8,42 +8,42 @@ from procure_stat.domain.read_models import ProcurementRecord
 
 
 class Source(Protocol):
-    """Будь-що, що віддає сирі записи для конвеєра."""
+    """Anything that provides raw records to the pipeline."""
 
     name: str
 
     def read(self) -> Iterator[dict[str, Any]]:
-        """Повертає ітератор сирих словників записів із джерела."""
+        """Returns an iterator of raw record dictionaries from the source."""
         ...
 
 
 @runtime_checkable
 class ProcurementSink(Protocol):
-    """Мінімальний інтерфейс приймача: лише запис пакету записів."""
+    """Minimal sink interface: supports only single-record and batch writes."""
 
     def add_many(self, records: Iterable[Procurement]) -> int:
-        """Зберігає пакет доменних записів і повертає кількість доданих елементів."""
+        """Stores a batch of domain records and returns the number of inserted items."""
         ...
 
 
 @runtime_checkable
 class ProcurementRepository(ProcurementSink, Protocol):
-    """Повне сховище: запис плюс операції читання, пошуку й агрегації для API."""
+    """Full repository: writing, reading, searching, and aggregation operations for the API."""
 
     def add(self, item: Procurement) -> None:
-        """Зберігає один доменний запис закупівлі."""
+        """Stores a single domain procurement record."""
         ...
 
     def add_one(self, item: Procurement) -> ProcurementRecord:
-        """Зберігає один доменний запис і повертає його збережене представлення."""
+        """Stores a single domain record and returns its persisted representation."""
         ...
 
     def count(self) -> int:
-        """Повертає загальну кількість записів."""
+        """Returns the total number of records."""
         ...
 
     def get(self, record_id: str) -> ProcurementRecord | None:
-        """Повертає запис за ідентифікатором або `None`, якщо його не знайдено."""
+        """Returns a record by its identifier, or `None` if no matching record is found."""
         ...
 
     def search(
@@ -54,7 +54,7 @@ class ProcurementRepository(ProcurementSink, Protocol):
         limit: int = 20,
         offset: int = 0,
     ) -> list[ProcurementRecord]:
-        """Шукає записи за заданими фільтрами з урахуванням ліміту та зміщення."""
+        """Searches records using the specified filters, limit, and offset."""
         ...
 
     def count_matching(
@@ -63,17 +63,17 @@ class ProcurementRepository(ProcurementSink, Protocol):
         category: str | None = None,
         min_amount: float | None = None,
     ) -> int:
-        """Повертає кількість записів, що задовольняють умови фільтрації."""
+        """Returns the number of records matching the filters."""
         ...
 
     def by_company(self, company: str) -> list[Procurement]:
-        """Повертає закупівлі за конкретною компанією-замовником."""
+        """Returns procurements for a specific contracting company."""
         ...
 
     def top_companies(self, limit: int = 5) -> list[tuple[str, int]]:
-        """Повертає топ компаній за кількістю закупівель."""
+        """Returns the top companies ranked by the number of procurements."""
         ...
 
     def average_amount(self) -> float:
-        """Повертає середню суму закупівлі."""
+        """Returns the average procurement amount."""
         ...

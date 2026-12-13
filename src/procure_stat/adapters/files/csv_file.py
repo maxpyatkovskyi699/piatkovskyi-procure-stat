@@ -5,16 +5,16 @@ from typing import Any
 
 
 class CsvSource:
-    """Джерело даних із CSV-файлу з потоковим читанням рядків у вигляді словників."""
+    """CSV file data source with streaming row reading as dictionaries."""
 
     name = "csv"
 
     def __init__(self, path: Path, delimiter: str = ";") -> None:
-        """Ініціалізує шлях до CSV-файлу та роздільник колонок."""
+        """Initializes the CSV file path and column delimiter."""
         self._path = path
         self._delimiter = delimiter
 
     def read(self) -> Iterator[dict[str, Any]]:
-        """Ліниво читає CSV у UTF-8 та віддає кожен рядок як словник."""
+        """Lazily reads a CSV file in UTF-8 and yields each row as a dictionary."""
         with self._path.open(encoding="utf-8", newline="") as f:
             yield from csv.DictReader(f, delimiter=self._delimiter)

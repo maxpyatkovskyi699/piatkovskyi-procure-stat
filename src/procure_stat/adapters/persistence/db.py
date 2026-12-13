@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 
 def make_engine(path: Path | str, echo: bool = False) -> Engine:
-    """Створює SQLAlchemy Engine для SQLite з увімкненими foreign keys і доступом з різних потоків."""
+    """Creates a SQLAlchemy Engine for SQLite with foreign keys enabled and cross-thread access."""
     path_str = str(path)
     url = (
         "sqlite:///:memory:" if path_str == ":memory:" else f"sqlite:///{Path(path_str).as_posix()}"
@@ -33,13 +33,13 @@ def make_engine(path: Path | str, echo: bool = False) -> Engine:
 
 
 def make_session_maker(engine: Engine) -> sessionmaker[Session]:
-    """Створює фабрику сесій поверх рушія БД."""
+    """Creates a session factory on top of the database engine."""
     return sessionmaker(bind=engine, class_=Session, expire_on_commit=False)
 
 
 @contextmanager
 def session_scope(session_maker: sessionmaker[Session]) -> Iterator[Session]:
-    """Контекстний менеджер для безпечного керування сесією (commit / rollback)."""
+    """Context manager for safe session management (commit / rollback)."""
     session = session_maker()
     try:
         yield session

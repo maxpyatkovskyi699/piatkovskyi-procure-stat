@@ -1,6 +1,6 @@
 import pytest
 
-from procure_stat.services.schemas import ProcurementIn  # або твій клас схеми/парсера
+from procure_stat.services.schemas import ProcurementIn
 
 
 @pytest.mark.parametrize(
@@ -8,17 +8,19 @@ from procure_stat.services.schemas import ProcurementIn  # або твій кл�
     [
         ("496530", 496530),
         (496530, 496530),
-        ("не вказано", None),
+        ("not specified", None),
         (None, None),
     ],
 )
-def test_amount_is_parsed(raw: int | None, expected: int | None) -> None:
-    """Перевіряє, що сума закупівлі коректно парситься з різних типів даних."""
-    schema = ProcurementIn(
-        id="UA-1",
-        title="Ремонт",
-        company="АТ Укрзалізниця",
-        amount=raw,
-        category="Будівництво",
+def test_amount_is_parsed(raw: float | str | None, expected: int | None) -> None:
+    """Checks that the procurement amount is correctly parsed from different data types."""
+    schema = ProcurementIn.model_validate(
+        {
+            "id": "UA-1",
+            "title": "Repair",
+            "company": "Ukrzaliznytsia",
+            "amount": raw,
+            "category": "Construction",
+        }
     )
     assert schema.amount == expected

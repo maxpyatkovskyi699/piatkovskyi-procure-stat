@@ -8,7 +8,7 @@ from procure_stat.domain.parsing import normalize_title, parse_amount, to_procur
 @pytest.mark.parametrize(
     "raw,expected",
     [
-        ("  Закупівля   Бензину  ", "закупівля бензину"),
+        ("  Gasoline   Procurement  ", "gasoline procurement"),
         ("Test Title", "test title"),
         ("", None),
         (None, None),
@@ -28,7 +28,7 @@ def test_normalize_title(raw: str | None, expected: str | None) -> None:
         (b"200", 200),
         ("invalid", None),
         (None, None),
-        ([1, 2], None),  # Непідтримуваний тип
+        ([1, 2], None),  # Unsupported type.
     ],
 )
 def test_parse_amount(raw: object, expected: int | None) -> None:
@@ -38,27 +38,27 @@ def test_parse_amount(raw: object, expected: int | None) -> None:
 def test_to_procurement_valid() -> None:
     row = {
         "id": "12345",
-        "title": "  Тестова закупівля  ",
-        "company": "ТОВ Рога і Копита",
+        "title": "  Test Procurement  ",
+        "company": "Acme Corporation",
         "amount": "5000",
-        "category": "Обладнання",
+        "category": "Equipment",
     }
     proc = to_procurement(row)
     assert proc is not None
     assert proc.id == "12345"
-    assert proc.title == "тестова закупівля"
-    assert proc.company == "ТОВ Рога і Копита"
+    assert proc.title == "test procurement"
+    assert proc.company == "Acme Corporation"
     assert proc.amount == 5000
-    assert proc.category == "Обладнання"
+    assert proc.category == "Equipment"
 
 
 def test_to_procurement_with_tender_id_alias() -> None:
-    # Перевірка альтернативного ключа tenderID
+    # Validate the alternative tenderID key.
     row = {
         "tenderID": "UA-2026-01",
-        "title": "Закупівля паперу",
-        "company": "ФОП Василь",
-        "category": "Канцтовари",
+        "title": "Paper Procurement",
+        "company": "John Smith",
+        "category": "Office Supplies",
     }
     proc = to_procurement(row)
     assert proc is not None
@@ -68,11 +68,13 @@ def test_to_procurement_with_tender_id_alias() -> None:
 @pytest.mark.parametrize(
     "row",
     [
-        {},  # Порожній словник
-        {"title": "Тест", "company": "Компанія"},  # Відсутній id
-        {"id": "1", "company": "Компанія"},  # Відсутній title
-        {"id": "1", "title": "Тест"},  # Відсутня компанія
+        {},  # Empty dictionary.
+        {"title": "Test", "company": "Company"},  # Missing ID.
+        {"id": "1", "company": "Company"},  # Missing title.
+        {"id": "1", "title": "Test"},  # Missing company.
     ],
 )
-def test_to_procurement_missing_required_fields(row: dict[str, Any] | dict[str, str]) -> None:
+def test_to_procurement_missing_required_fields(
+    row: dict[str, Any] | dict[str, str],
+) -> None:
     assert to_procurement(row) is None

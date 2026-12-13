@@ -1,30 +1,30 @@
-"""Ієрархія винятків застосунку: один корінь, кілька конкретних нащадків."""
+"""Application exception hierarchy: one base exception and several specific subclasses."""
 
 from __future__ import annotations
 
 
 class ProcureStatError(Exception):
-    """Базовий виняток застосунку."""
+    """Base application exception."""
 
 
 class SourceError(ProcureStatError):
-    """Проблема з джерелом даних: файл, мережа, формат."""
+    """Data source error: file, network, or format issue."""
 
 
 class ParseError(SourceError):
-    """Запис не вдалося розібрати."""
+    """The record could not be parsed."""
 
 
 class ConfigError(ProcureStatError):
-    """Некоректна конфігурація застосунку."""
+    """Invalid application configuration."""
 
 
 class StorageError(ProcureStatError):
-    """Проблема зі сховищем: підключення, схема, транзакція."""
+    """Storage error: connection, schema, or transaction issue."""
 
 
 class UnsupportedFormatError(SourceError):
-    """Виникає, коли формат файлу не підтримується."""
+    """Raised when the file format is not supported."""
 
     def __init__(self, suffix: str) -> None:
         super().__init__(f"unsupported file type: {suffix}")

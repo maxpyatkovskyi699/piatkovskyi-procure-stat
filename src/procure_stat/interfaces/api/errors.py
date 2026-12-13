@@ -9,7 +9,7 @@ async def handle_sqlalchemy_error(
     _: Request,
     exc: Exception,
 ) -> JSONResponse:
-    """Повертає 503, якщо сховище даних недоступне."""
+    """Returns a 503 response when the data storage is unavailable."""
     return JSONResponse(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         content={"detail": "Storage unavailable"},
@@ -17,5 +17,5 @@ async def handle_sqlalchemy_error(
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """Реєструє обробники помилок застосунку."""
+    """Registers the application exception handlers."""
     app.add_exception_handler(SQLAlchemyError, handle_sqlalchemy_error)

@@ -20,7 +20,7 @@ DEFAULT_CONCURRENCY = 10
 
 
 class AsyncApiSource:
-    """Асинхронне джерело тендерів із пагінацією та обмеженням паралельності через семафор."""
+    """Asynchronous tender data source with pagination and concurrency control using a semaphore."""
 
     def __init__(
         self,
@@ -34,11 +34,11 @@ class AsyncApiSource:
         headers: dict[str, str] | None = None,
         sleep: Sleeper | None = None,
     ) -> None:
-        """Ініціалізує асинхронне джерело, ліміти пагінації/конкурентності, таймаут і політику повторів."""
+        """Initializes the asynchronous source, pagination and concurrency limits, timeout, and retry policy."""
         if per_page < 1:
-            raise ValueError("per_page має бути >= 1")
+            raise ValueError("per_page has to be >= 1")
         if concurrency < 1:
-            raise ValueError("concurrency має бути >= 1")
+            raise ValueError("concurrency has to be >= 1")
 
         self.name = name
         self._base_url = base_url.rstrip("/")
@@ -52,7 +52,7 @@ class AsyncApiSource:
     async def _fetch_page(
         self, client: httpx.AsyncClient, page: int
     ) -> tuple[list[dict[str, Any]], int]:
-        """Завантажує одну сторінку та повертає кортеж (items, total)."""
+        """Fetches a single page and returns a tuple of (items, total)."""
         url = f"{self._base_url}/tenders"
         params = {"page": page, "per_page": self._per_page}
         if self._sleep is not None:
@@ -64,31 +64,31 @@ class AsyncApiSource:
 
         payload = response.json()
 
-        # Fallback для API без пагінації, які повертають повний список елементів напряму (без обгортки з 'total').
-        # Якщо елементів >= per_page, без 'total' неможливо відрізнити повний список від обрізаної 1-ї сторінки.
+        # Fallback for APIs without pagination that return the full list of items directly (without a 'total' wrapper).
+        # If the number of items is >= per_page, it is impossible to distinguish a full list from a truncated first page without a 'total' field.
         if isinstance(payload, list):
             if len(payload) >= self._per_page:
                 raise SourceError(
-                    f"{url}: відповідь у форматі списку містить {len(payload)} елементів (>= per_page={self._per_page}) "
-                    "без поля 'total' — неможливо визначити кількість сторінок"
+                    f"{url}: the list-format response contains {len(payload)} items (>= per_page={self._per_page}) "
+                    "but lacks a 'total' field — impossible to determine the number of pages"
                 )
             return payload, len(payload)
 
         items = payload.get("items", [])
         if "total" not in payload or payload["total"] is None:
-            raise SourceError(f"{url}: у відповіді відсутнє обов'язкове поле 'total'")
+            raise SourceError(f"{url}: the response is missing the mandatory field 'total'")
         total = int(payload["total"])
         return items, total
 
     async def fetch_all(self) -> list[dict[str, Any]]:
-        """Збирає всі записи з API, зберігаючи порядок сторінок."""
+        """Collects all records from the API while preserving page order."""
         async with httpx.AsyncClient(timeout=self._timeout, headers=self._headers) as client:
             first_items, total = await self._fetch_page(client, 1)
             if total <= 0 or not first_items:
                 return list(first_items)
 
             pages = min(math.ceil(total / self._per_page), MAX_PAGES)
-            logger.info("сторінок: %d, одночасних запитів: %d", pages, self._concurrency)
+            logger.info("pages: %d, simultaneous requests: %d", pages, self._concurrency)
 
             if pages <= 1:
                 return list(first_items)
@@ -108,5 +108,5 @@ class AsyncApiSource:
         return items
 
     def read(self) -> Iterator[dict[str, Any]]:
-        """Синхронний вхід для протоколу Source."""
+        """Synchronous entry point for the Source protocol."""
         return iter(asyncio.run(self.fetch_all()))
