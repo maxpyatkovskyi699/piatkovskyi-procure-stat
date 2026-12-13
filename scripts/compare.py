@@ -1,3 +1,5 @@
+"""Заміряє час виконання та пікову пам'ять для читання великого JSONL через Pipeline."""
+
 import sys
 import time
 import tracemalloc
