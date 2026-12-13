@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from procure_stat.cli import build_source, main, make_client, mask_secret
-from procure_stat.errors import UnsupportedFormatError
+from procure_stat.domain.exceptions import UnsupportedFormatError
 
 from .conftest import json_response
 from .conftest import make_client as make_test_client

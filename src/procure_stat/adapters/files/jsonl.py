@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from ..errors import SourceError
+from ...domain.exceptions import SourceError
 
 logger = logging.getLogger(__name__)
 

@@ -145,3 +145,25 @@ def jsonl_file(tmp_path: Path, rows: list[dict[str, Any]]) -> Path:
     body = "\n".join(json.dumps(r, ensure_ascii=False) for r in rows)
     path.write_text(body + "\n", encoding="utf-8")
     return path
+
+
+from sqlalchemy.orm import Session
+
+from procure_stat.adapters.persistence.db import make_engine, make_session_maker
+from procure_stat.adapters.persistence.models import Base
+
+
+@pytest.fixture
+def session(tmp_path: Path) -> Iterator[Session]:
+    """Creates an isolated temporary database for each test."""
+    db_file = tmp_path / "test.db"
+    engine = make_engine(db_file)
+    Base.metadata.create_all(engine)
+    session_maker = make_session_maker(engine)
+
+    db = session_maker()
+    try:
+        yield db
+    finally:
+        db.close()
+        engine.dispose()

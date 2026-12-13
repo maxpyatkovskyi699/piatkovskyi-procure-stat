@@ -3,10 +3,10 @@ from pathlib import Path
 
 from sqlalchemy import text
 
+from procure_stat.adapters.persistence.db import make_engine, make_session_maker, session_scope
+from procure_stat.adapters.persistence.models import Base
+from procure_stat.adapters.persistence.repository import SqlProcurementRepository
 from procure_stat.domain.models import Procurement
-from procure_stat.storage.db import make_engine, make_session_maker, session_scope
-from procure_stat.storage.models import Base
-from procure_stat.storage.repository import SqlProcurementRepository
 
 
 def test_experiment_1_indexes_and_selectivity(tmp_path: Path) -> None:

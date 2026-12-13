@@ -6,9 +6,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from procure_stat.adapters.persistence.models import Base
+from procure_stat.adapters.persistence.repository import SqlProcurementRepository
 from procure_stat.domain.models import Procurement
-from procure_stat.storage.models import Base
-from procure_stat.storage.repository import SqlProcurementRepository
 
 
 @pytest.fixture()

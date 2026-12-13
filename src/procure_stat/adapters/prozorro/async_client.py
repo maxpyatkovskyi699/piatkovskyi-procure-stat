@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable, Mapping
 
 import httpx
 
-from procure_stat.errors import SourceError
+from procure_stat.domain.exceptions import SourceError
 
 from .http_client import RETRYABLE_STATUS, RetryPolicy, retry_after
 

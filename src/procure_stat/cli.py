@@ -9,18 +9,18 @@ from pathlib import Path
 
 import httpx
 
+from .adapters.files.csv_file import CsvSource
+from .adapters.files.jsonl import JsonlSource
+from .adapters.persistence.db import make_engine, make_session_maker, session_scope
+from .adapters.persistence.models import Base
+from .adapters.persistence.repository import SqlProcurementRepository
+from .adapters.prozorro.api import ApiSource
+from .adapters.prozorro.async_api import AsyncApiSource
 from .config import Settings
-from .errors import ProcureStatError, SourceError, UnsupportedFormatError
+from .domain.exceptions import ProcureStatError, SourceError, UnsupportedFormatError
+from .domain.ports import Source
 from .logging_setup import setup
 from .services.pipeline import Pipeline, PipelineStats
-from .services.ports import Source
-from .sources.api import ApiSource
-from .sources.async_api import AsyncApiSource
-from .sources.csv_file import CsvSource
-from .sources.jsonl import JsonlSource
-from .storage.db import make_engine, make_session_maker, session_scope
-from .storage.models import Base
-from .storage.repository import SqlProcurementRepository
 
 FACTORIES: dict[str, Callable[[Path], Source]] = {".jsonl": JsonlSource, ".csv": CsvSource}
 logger = logging.getLogger(__name__)

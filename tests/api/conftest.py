@@ -10,11 +10,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from procure_stat.api.app import app
-from procure_stat.api.deps import get_repository
+from procure_stat.adapters.persistence.models import Base
+from procure_stat.adapters.persistence.repository import SqlProcurementRepository
+from procure_stat.app import app
 from procure_stat.domain.models import Procurement
-from procure_stat.storage.models import Base
-from procure_stat.storage.repository import SqlProcurementRepository
+from procure_stat.interfaces.api.deps import get_repository
 
 
 @pytest.fixture()
@@ -118,7 +118,9 @@ def real_client(
     Base.metadata.create_all(engine)
     session_factory = sessionmaker(bind=engine, expire_on_commit=False)
 
-    monkeypatch.setattr("procure_stat.api.deps.get_session_maker", lambda: session_factory)
+    monkeypatch.setattr(
+        "procure_stat.interfaces.api.deps.get_session_maker", lambda: session_factory
+    )
     try:
         with TestClient(app) as test_client:
             yield test_client

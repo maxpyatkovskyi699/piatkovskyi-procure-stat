@@ -7,8 +7,8 @@ import math
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from procure_stat.sources.api import ApiSource
-from procure_stat.sources.async_api import AsyncApiSource
+from procure_stat.adapters.prozorro.api import ApiSource
+from procure_stat.adapters.prozorro.async_api import AsyncApiSource
 
 BASE_URL = "http://127.0.0.1:8099"
 PER_PAGE = 100

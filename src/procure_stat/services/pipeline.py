@@ -8,7 +8,7 @@ from typing import Any, TypeVar
 from pydantic import ValidationError
 
 from ..domain.models import Procurement
-from .ports import ProcurementRepository, Source
+from ..domain.ports import ProcurementRepository, Source
 from .schemas import ProcurementIn
 
 logger = logging.getLogger(__name__)

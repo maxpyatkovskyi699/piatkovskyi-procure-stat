@@ -7,11 +7,11 @@ from fastapi import Depends
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from procure_stat.adapters.persistence.db import make_engine, make_session_maker
+from procure_stat.adapters.persistence.models import Base
+from procure_stat.adapters.persistence.repository import SqlProcurementRepository
 from procure_stat.config import Settings
-from procure_stat.services.ports import ProcurementRepository
-from procure_stat.storage.db import make_engine, make_session_maker
-from procure_stat.storage.models import Base
-from procure_stat.storage.repository import SqlProcurementRepository
+from procure_stat.domain.ports import ProcurementRepository
 
 
 @lru_cache(maxsize=1)

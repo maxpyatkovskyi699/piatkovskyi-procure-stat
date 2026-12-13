@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
+from procure_stat.adapters.files.jsonl import JsonlSource
 from procure_stat.services.pipeline import Pipeline
-from procure_stat.sources.jsonl import JsonlSource
 
 
 def test_procurements_output_is_stable(tmp_path: Path) -> None:

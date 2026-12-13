@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from procure_stat.domain.read_models import ProcurementRecord
 from procure_stat.domain.text import normalize_title
-from procure_stat.services.read_models import ProcurementRecord
 
 
 def _clean_spaces(value: str) -> str:

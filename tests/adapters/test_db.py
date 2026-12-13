@@ -3,10 +3,10 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm import Session
 
+from procure_stat.adapters.persistence.db import make_engine, make_session_maker, session_scope
+from procure_stat.adapters.persistence.models import Base
+from procure_stat.adapters.persistence.repository import SqlProcurementRepository
 from procure_stat.domain.models import Procurement
-from procure_stat.storage.db import make_engine, make_session_maker, session_scope
-from procure_stat.storage.models import Base
-from procure_stat.storage.repository import SqlProcurementRepository
 
 
 def test_empty_repository(session: Session) -> None:

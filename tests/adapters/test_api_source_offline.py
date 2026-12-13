@@ -6,9 +6,9 @@ from email.utils import format_datetime
 import httpx
 import pytest
 
-from procure_stat.errors import SourceError
-from procure_stat.sources.api import ApiSource
-from procure_stat.sources.http_client import RetryPolicy, get_with_retries, retry_after
+from procure_stat.adapters.prozorro.api import ApiSource
+from procure_stat.adapters.prozorro.http_client import RetryPolicy, get_with_retries, retry_after
+from procure_stat.domain.exceptions import SourceError
 from tests.conftest import (
     RecordedSleep,
     json_response,

@@ -8,9 +8,9 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
+from procure_stat.adapters.persistence.models import ProcurementRow
 from procure_stat.domain.models import Procurement
-from procure_stat.services.read_models import ProcurementRecord
-from procure_stat.storage.models import ProcurementRow
+from procure_stat.domain.read_models import ProcurementRecord
 
 
 def _to_row(procurement: Procurement) -> dict[str, Any]:

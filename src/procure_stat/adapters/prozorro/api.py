@@ -6,8 +6,8 @@ from urllib.parse import urljoin
 
 import httpx
 
-from procure_stat.errors import SourceError
-from procure_stat.sources.http_client import RetryPolicy, get_with_retries
+from procure_stat.adapters.prozorro.http_client import RetryPolicy, get_with_retries
+from procure_stat.domain.exceptions import SourceError
 
 DEFAULT_MAX_PAGES = 100
 

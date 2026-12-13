@@ -4,7 +4,7 @@ from collections.abc import Iterable, Iterator
 from typing import Any, Protocol, runtime_checkable
 
 from procure_stat.domain.models import Procurement
-from procure_stat.services.read_models import ProcurementRecord
+from procure_stat.domain.read_models import ProcurementRecord
 
 
 class Source(Protocol):

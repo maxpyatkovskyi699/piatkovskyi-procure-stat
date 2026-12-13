@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 
-from ..errors import SourceError
+from ...domain.exceptions import SourceError
 from .async_client import Sleeper, aget_with_retries
 from .http_client import RetryPolicy
 

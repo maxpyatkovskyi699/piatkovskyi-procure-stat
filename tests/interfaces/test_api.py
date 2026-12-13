@@ -6,8 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import SQLAlchemyError
 
-from procure_stat.api.app import app
-from procure_stat.api.deps import get_repository
+from procure_stat.app import app
+from procure_stat.interfaces.api.deps import get_repository
 
 
 def _find_error_loc(payload: dict[str, Any], field_name: str) -> list[Any] | None:

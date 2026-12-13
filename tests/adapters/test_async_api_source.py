@@ -7,9 +7,9 @@ from typing import Any
 import httpx
 import pytest
 
-from procure_stat.errors import SourceError
-from procure_stat.sources.async_api import AsyncApiSource
-from procure_stat.sources.http_client import RetryPolicy
+from procure_stat.adapters.prozorro.async_api import AsyncApiSource
+from procure_stat.adapters.prozorro.http_client import RetryPolicy
+from procure_stat.domain.exceptions import SourceError
 
 CATEGORIES = [
     "Електроенергія",

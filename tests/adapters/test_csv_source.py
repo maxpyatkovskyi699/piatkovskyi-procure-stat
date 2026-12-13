@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from procure_stat.sources.csv_file import CsvSource
+from procure_stat.adapters.files.csv_file import CsvSource
 
 
 def test_csv_source_reads_rows_with_default_and_custom_delimiter(tmp_path: Path) -> None:

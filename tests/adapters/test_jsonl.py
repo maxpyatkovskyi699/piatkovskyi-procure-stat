@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from procure_stat.errors import SourceError
-from procure_stat.sources.jsonl import JsonlSource, read_rows, read_rows_jsonl
+from procure_stat.adapters.files.jsonl import JsonlSource, read_rows, read_rows_jsonl
+from procure_stat.domain.exceptions import SourceError
 
 
 def test_jsonl_source_success(tmp_path: Path) -> None:
@@ -29,7 +29,7 @@ def test_malformed_line_is_skipped_and_logged(
     path = tmp_path / "broken.jsonl"
     path.write_text('{"title": "Ремонт"}\n{not json}\n{"title": "Будівництво"}\n', encoding="utf-8")
 
-    caplog.set_level(logging.DEBUG, logger="procure_stat.sources.jsonl")
+    caplog.set_level(logging.DEBUG, logger="procure_stat.adapters.files.jsonl")
     rows = list(JsonlSource(path).read())
 
     assert len(rows) == 2
