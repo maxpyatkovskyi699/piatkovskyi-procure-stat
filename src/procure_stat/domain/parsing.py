@@ -33,6 +33,7 @@ def parse_amount(raw: object) -> int | None:
 
 
 def to_procurement(row: dict[str, Any]) -> Procurement | None:
+    """Перетворює сирий словник запису на `Procurement` або повертає `None`, якщо бракує обов'язкових полів."""
     # Отримуємо ID (якщо є в JSON), інакше приводимо до str будь-яке числове/рядкове значення
     tender_id = str(row.get("id") or row.get("tenderID") or "").strip()
     title = str(row.get("title") or "").strip().lower()

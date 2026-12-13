@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+"""Бенчмарк синхронного та асинхронного завантаження сторінок із порівнянням із теорією й CPU-дослід."""
+
 import asyncio
 import math
 import time

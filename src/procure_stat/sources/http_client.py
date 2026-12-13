@@ -24,6 +24,7 @@ class RetryPolicy:
     jitter: float = 0.25
 
     def __post_init__(self) -> None:
+        """Перевіряє коректність параметрів політики повторів та затримок."""
         if self.attempts < 1:
             raise ValueError("attempts має бути >= 1")
         if self.backoff_base < 0:

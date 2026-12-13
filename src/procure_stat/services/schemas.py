@@ -5,6 +5,8 @@ from ..domain.text import normalize_title
 
 
 class ProcurementIn(BaseModel):
+    """Вхідна валідаційна модель запису закупівлі з нормалізацією полів та аліасами."""
+
     model_config = ConfigDict(
         populate_by_name=True,
         str_strip_whitespace=True,
@@ -30,6 +32,7 @@ class ProcurementIn(BaseModel):
     @field_validator("amount", mode="before")
     @classmethod
     def unknown_amount(cls, value: object) -> object:
+        """Приводить суму до додатного цілого або `None`, якщо значення відсутнє чи некоректне."""
         if value is None:
             return None
         if isinstance(value, (int, float)):
@@ -46,11 +49,13 @@ class ProcurementIn(BaseModel):
     @field_validator("company", "category")
     @classmethod
     def strip_spaces(cls, value: str) -> str:
+        """Згортає зайві пробіли всередині назви компанії або категорії."""
         return " ".join(value.split())
 
     @field_validator("title")
     @classmethod
     def process_title(cls, value: str) -> str:
+        """Нормалізує регістр і пробіли заголовка та забороняє порожнє значення."""
         cleaned = " ".join(value.split()).lower()
         if not cleaned:
             raise ValueError("Title cannot be empty after stripping")
@@ -59,9 +64,11 @@ class ProcurementIn(BaseModel):
     @field_validator("title")
     @classmethod
     def normalize(cls, value: str) -> str:
+        """Застосовує доменну нормалізацію заголовка."""
         return normalize_title(value)
 
     def to_domain(self) -> Procurement:
+        """Перетворює валідовану вхідну схему на незмінну модель домену `Procurement`."""
         return Procurement(
             id=self.id,
             title=self.title,

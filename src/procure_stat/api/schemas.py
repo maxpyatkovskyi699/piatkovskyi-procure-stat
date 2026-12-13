@@ -48,6 +48,7 @@ class ProcurementCreateIn(BaseModel):
     @field_validator("title")
     @classmethod
     def normalize_title_field(cls, value: str) -> str:
+        """Очищає, нормалізує заголовок і відхиляє порожнє значення."""
         cleaned = _clean_spaces(value)
         normalized = normalize_title(cleaned).strip()
         if not normalized:
@@ -57,6 +58,7 @@ class ProcurementCreateIn(BaseModel):
     @field_validator("company", "category")
     @classmethod
     def normalize_required_text(cls, value: str) -> str:
+        """Очищає пробіли в обов'язковому текстовому полі й перевіряє, що воно не порожнє."""
         cleaned = _clean_spaces(value)
         if not cleaned:
             raise ValueError("Field cannot be empty")

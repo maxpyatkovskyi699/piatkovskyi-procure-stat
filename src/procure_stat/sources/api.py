@@ -26,6 +26,7 @@ class ApiSource:
         retry_policy: RetryPolicy | None = None,
         per_page: int = 100,
     ) -> None:
+        """Ініціалізує клієнт джерела API, параметри пагінації та політику повторів."""
         if per_page < 1:
             raise ValueError("per_page має бути >= 1")
         self.name: str = name
@@ -38,9 +39,11 @@ class ApiSource:
         self._owns_client: bool = client is None
 
     def _build_url(self) -> str:
+        """Формує повний URL запиту з базової адреси та шляху ресурсу."""
         return urljoin(self._base_url, self._path)
 
     def _get_client(self) -> httpx.Client:
+        """Повертає наявний `httpx.Client` або створює новий із заданим таймаутом."""
         if self._client is None:
             self._client = httpx.Client(timeout=self._timeout)
         return self._client
@@ -52,6 +55,7 @@ class ApiSource:
             self._client = None
 
     def _parse_items(self, payload: Any) -> list[dict[str, Any]]:
+        """Перевіряє структуру JSON-відповіді та повертає список словників елементів."""
         raw_items: Any
         if isinstance(payload, list):
             raw_items = payload

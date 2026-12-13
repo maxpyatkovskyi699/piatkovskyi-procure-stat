@@ -34,6 +34,7 @@ class AsyncApiSource:
         headers: dict[str, str] | None = None,
         sleep: Sleeper | None = None,
     ) -> None:
+        """Ініціалізує асинхронне джерело, ліміти пагінації/конкурентності, таймаут і політику повторів."""
         if per_page < 1:
             raise ValueError("per_page має бути >= 1")
         if concurrency < 1:

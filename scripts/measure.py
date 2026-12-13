@@ -1,3 +1,5 @@
+"""Заміряє час і пікову пам'ять читання `data/large.jsonl` як генератора та як списку."""
+
 import time
 import tracemalloc
 from pathlib import Path

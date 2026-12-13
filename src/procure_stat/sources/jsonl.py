@@ -10,12 +10,16 @@ logger = logging.getLogger(__name__)
 
 
 class JsonlSource:
+    """Джерело даних із файлу JSON Lines з лінивим читанням рядків."""
+
     name = "jsonl"
 
     def __init__(self, path: Path) -> None:
+        """Ініціалізує шлях до JSONL-файлу."""
         self._path = path
 
     def read(self) -> Iterator[dict[str, Any]]:
+        """Ліниво читає файл у UTF-8 та віддає валідні JSON-рядки як словники."""
         try:
             handle = self._path.open(encoding="utf-8")
         except OSError as exc:
