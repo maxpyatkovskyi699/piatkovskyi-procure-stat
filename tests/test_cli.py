@@ -116,8 +116,8 @@ def test_cli_db_stats_and_no_sources_error(
     main()
 
     out = capsys.readouterr().out
-    assert "Saved to database:" in out
-    assert "Time:" in out
+    assert "New records written to database:" in out
+    assert "Elapsed time:" in out
 
 
 def test_cli_with_api_url_flag(
