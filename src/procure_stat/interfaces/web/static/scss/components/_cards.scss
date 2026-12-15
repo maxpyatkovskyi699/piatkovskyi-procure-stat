@@ -1,0 +1,19 @@
+﻿@use "../abstracts/variables" as *;
+
+.welcome-card {
+    padding: 32px;
+    border: 1px solid $color-border;
+    border-radius: $radius-lg;
+    background: $color-surface;
+    box-shadow: $shadow-card;
+
+    h2 {
+        margin-bottom: 10px;
+    }
+
+    p {
+        max-width: 620px;
+        margin-bottom: 0;
+        line-height: 1.7;
+    }
+}

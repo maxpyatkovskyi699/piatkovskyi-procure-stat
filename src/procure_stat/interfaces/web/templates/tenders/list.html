@@ -1,0 +1,213 @@
+
+{% extends "base.html" %}
+
+{% block title %}Tenders | ProcureStat{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">PROCUREMENT MANAGEMENT</p>
+        <h1>Tenders</h1>
+        <p class="subtitle">
+            Browse, search and filter public procurement records.
+        </p>
+    </div>
+</section>
+
+<section class="dashboard-panel tenders-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Procurement Records</h2>
+            <p>{{ total }} records found</p>
+        </div>
+    </div>
+
+    <form method="get" action="/tenders" class="filters-form">
+        <div class="filter-field">
+            <label for="company">Company</label>
+            <input
+                type="text"
+                id="company"
+                name="company"
+                value="{{ company }}"
+                placeholder="Enter company name"
+            >
+            <small>Exact company match</small>
+        </div>
+
+        <div class="filter-field">
+            <label for="category">Category</label>
+            <input
+                type="text"
+                id="category"
+                name="category"
+                value="{{ category }}"
+                placeholder="Enter category"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="min_amount">Minimum amount</label>
+            <input
+                type="number"
+                id="min_amount"
+                name="min_amount"
+                min="0"
+                step="0.01"
+                value="{{ min_amount if min_amount is not none else '' }}"
+                placeholder="0.00"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="max_amount">Maximum amount</label>
+            <input
+                type="number"
+                id="max_amount"
+                name="max_amount"
+                min="0"
+                step="0.01"
+                value="{{ max_amount if max_amount is not none else '' }}"
+                placeholder="No limit"
+            >
+        </div>
+
+        <div class="filter-field">
+            <label for="sort_by">Sort by</label>
+            <select id="sort_by" name="sort_by">
+                <option
+                    value="amount"
+                    {% if sort_by == "amount" %}selected{% endif %}
+                >
+                    Amount
+                </option>
+                <option
+                    value="id"
+                    {% if sort_by == "id" %}selected{% endif %}
+                >
+                    Record ID
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="sort_order">Order</label>
+            <select id="sort_order" name="sort_order">
+                <option
+                    value="desc"
+                    {% if sort_order == "desc" %}selected{% endif %}
+                >
+                    Descending
+                </option>
+                <option
+                    value="asc"
+                    {% if sort_order == "asc" %}selected{% endif %}
+                >
+                    Ascending
+                </option>
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="page_size">Rows per page</label>
+            <select id="page_size" name="page_size">
+                {% for size in [10, 20, 50, 100] %}
+                    <option
+                        value="{{ size }}"
+                        {% if page_size == size %}selected{% endif %}
+                    >
+                        {{ size }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="button button--primary">
+                Apply filters
+            </button>
+            <a href="/tenders" class="button button--secondary">
+                Reset
+            </a>
+        </div>
+    </form>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Procurement</th>
+                    <th>Company</th>
+                    <th>Category</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td class="table-title">
+                            <a href="/tenders/{{ item.id }}" class="text-link">
+                                {{ item.title }}
+                            </a>
+                        </td>
+                        <td>{{ item.company or "—" }}</td>
+                        <td>{{ item.category or "Uncategorized" }}</td>
+                        <td class="text-right amount-cell">
+                            {% if item.amount is not none %}
+                                {{ "{:,.2f}".format(item.amount) }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            No procurement records match your filters.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        <div class="pagination-info">
+            Showing {{ start_index }}–{{ end_index }} of {{ total }} records
+        </div>
+
+        <div class="pagination-controls">
+            {% if previous_url %}
+                <a
+                    href="{{ previous_url }}"
+                    class="button button--secondary"
+                >
+                    Previous
+                </a>
+            {% else %}
+                <span class="button button--secondary is-disabled">
+                    Previous
+                </span>
+            {% endif %}
+
+            <span class="pagination-page">
+                Page {{ page }} of {{ total_pages }}
+            </span>
+
+            {% if next_url %}
+                <a
+                    href="{{ next_url }}"
+                    class="button button--secondary"
+                >
+                    Next
+                </a>
+            {% else %}
+                <span class="button button--secondary is-disabled">
+                    Next
+                </span>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

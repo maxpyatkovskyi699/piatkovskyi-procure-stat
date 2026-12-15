@@ -1,23 +1,58 @@
+# Python
 .venv/
 __pycache__/
 *.py[cod]
+*.egg-info/
+.egg-info/
+
+# Environment
 .env
-*.db
-*.sqlite3
+.env.*
+!.env.example
+
+# Testing and coverage
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-.idea/
-.vscode/
-*.egg-info/
-.egg-info
-data/large.jsonl
-*.jsonl
-data/large*
 .coverage
 htmlcov/
+
+# IDE
+.idea/
+.vscode/
+
+# Database
 *.db
 *.db-*
 *.sqlite
 *.sqlite-*
-data/
+*.sqlite3
+*.sqlite3-*
+
+# Backups
+backups/
+
+# Data files
+data/*
+!data/procurements.csv
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Sass
+.sass-cache/
+
+# Build artifacts
+build/
+dist/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.log
+*.tmp

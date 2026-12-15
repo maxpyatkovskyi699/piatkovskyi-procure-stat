@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, runtime_checkable
 
 from procure_stat.domain.models import Procurement
 from procure_stat.domain.read_models import ProcurementRecord
@@ -51,10 +51,13 @@ class ProcurementRepository(ProcurementSink, Protocol):
         company: str | None = None,
         category: str | None = None,
         min_amount: float | None = None,
+        max_amount: float | None = None,
+        sort_by: Literal["id", "amount"] = "id",
+        sort_order: Literal["asc", "desc"] = "asc",
         limit: int = 20,
         offset: int = 0,
     ) -> list[ProcurementRecord]:
-        """Searches records using the specified filters, limit, and offset."""
+        """Searches records using filters, sorting, limit, and offset."""
         ...
 
     def count_matching(
@@ -62,6 +65,7 @@ class ProcurementRepository(ProcurementSink, Protocol):
         company: str | None = None,
         category: str | None = None,
         min_amount: float | None = None,
+        max_amount: float | None = None,
     ) -> int:
         """Returns the number of records matching the filters."""
         ...
@@ -76,4 +80,16 @@ class ProcurementRepository(ProcurementSink, Protocol):
 
     def average_amount(self) -> float:
         """Returns the average procurement amount."""
+        ...
+
+    def total_amount(self) -> float:
+        """Returns the total amount of all procurements."""
+        ...
+
+    def count_companies(self) -> int:
+        """Returns the number of unique companies."""
+        ...
+
+    def count_categories(self) -> int:
+        """Returns the number of unique non-null categories."""
         ...

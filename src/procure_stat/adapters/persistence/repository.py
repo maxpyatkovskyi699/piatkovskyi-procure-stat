@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -26,11 +26,12 @@ def _to_row(procurement: Procurement) -> dict[str, Any]:
             f"{getattr(procurement, 'category', '')}"
         )
         row_id = str(uuid.uuid5(uuid.NAMESPACE_URL, unique_string))
+
     return {
         "id": row_id,
         "title": procurement.title,
         "company": procurement.company,
-        "amount": float(procurement.amount) if procurement.amount is not None else None,
+        "amount": (float(procurement.amount) if procurement.amount is not None else None),
         "category": procurement.category,
     }
 
@@ -50,15 +51,23 @@ def _filters(
     company: str | None = None,
     category: str | None = None,
     min_amount: float | None = None,
+    max_amount: float | None = None,
 ) -> list[ColumnElement[bool]]:
-    """Filter conditions shared by record retrieval and counting."""
+    """Builds shared filter conditions for procurement retrieval and counting."""
     conditions: list[ColumnElement[bool]] = []
+
     if company is not None:
         conditions.append(ProcurementRow.company == company)
+
     if category is not None:
         conditions.append(ProcurementRow.category == category)
+
     if min_amount is not None:
         conditions.append(ProcurementRow.amount >= min_amount)
+
+    if max_amount is not None:
+        conditions.append(ProcurementRow.amount <= max_amount)
+
     return conditions
 
 
@@ -75,6 +84,7 @@ class SqlProcurementRepository:
         for row_data in batch:
             stmt = ProcurementRow(**row_data)
             self._session.merge(stmt)
+
         return len(batch)
 
     def add(self, item: Procurement) -> None:
@@ -88,13 +98,16 @@ class SqlProcurementRepository:
         row = ProcurementRow(**row_data)
         merged = self._session.merge(row)
         self._session.flush()
+
         return _to_record(merged)
 
     def get(self, record_id: str) -> ProcurementRecord | None:
         """Returns a record by ID, or None if the record is not found."""
         row = self._session.get(ProcurementRow, record_id)
+
         if row is None:
             return None
+
         return _to_record(row)
 
     def search(
@@ -102,26 +115,52 @@ class SqlProcurementRepository:
         company: str | None = None,
         category: str | None = None,
         min_amount: float | None = None,
+        max_amount: float | None = None,
+        sort_by: Literal["id", "amount"] = "id",
+        sort_order: Literal["asc", "desc"] = "asc",
         limit: int = 20,
         offset: int = 0,
     ) -> list[ProcurementRecord]:
-        """Returns a filtered and deterministically sorted page of records."""
+        """Returns a filtered, sorted, and paginated page of records."""
         if limit < 1:
             raise ValueError("limit has to be >= 1")
+
         if offset < 0:
             raise ValueError("offset has to be >= 0")
 
+        if sort_by not in {"id", "amount"}:
+            raise ValueError("sort_by must be 'id' or 'amount'")
+
+        if sort_order not in {"asc", "desc"}:
+            raise ValueError("sort_order must be 'asc' or 'desc'")
+
+        if min_amount is not None and max_amount is not None and min_amount > max_amount:
+            raise ValueError("min_amount cannot exceed max_amount")
+
         statement = select(ProcurementRow)
+
         for condition in _filters(
             company=company,
             category=category,
             min_amount=min_amount,
+            max_amount=max_amount,
         ):
             statement = statement.where(condition)
 
-        rows = self._session.scalars(
-            statement.order_by(ProcurementRow.id).limit(limit).offset(offset)
-        ).all()
+        column = ProcurementRow.amount if sort_by == "amount" else ProcurementRow.id
+
+        ordering = column.asc() if sort_order == "asc" else column.desc()
+
+        if sort_by == "amount":
+            statement = statement.order_by(
+                ordering.nulls_last(),
+                ProcurementRow.id.asc(),
+            )
+        else:
+            statement = statement.order_by(ordering)
+
+        rows = self._session.scalars(statement.limit(limit).offset(offset)).all()
+
         return [_to_record(row) for row in rows]
 
     def count_matching(
@@ -129,17 +168,24 @@ class SqlProcurementRepository:
         company: str | None = None,
         category: str | None = None,
         min_amount: float | None = None,
+        max_amount: float | None = None,
     ) -> int:
         """Counts records using the same filtering conditions."""
+        if min_amount is not None and max_amount is not None and min_amount > max_amount:
+            raise ValueError("min_amount cannot exceed max_amount")
+
         statement = select(func.count(ProcurementRow.id))
+
         for condition in _filters(
             company=company,
             category=category,
             min_amount=min_amount,
+            max_amount=max_amount,
         ):
             statement = statement.where(condition)
 
         result: Any = self._session.execute(statement).scalar_one()
+
         return int(result) if result is not None else 0
 
     def by_company(self, company: str) -> list[Procurement]:
@@ -149,19 +195,24 @@ class SqlProcurementRepository:
             .scalars()
             .all()
         )
+
         return [row.to_domain() for row in rows]
 
     def add_many(self, procurements: Iterable[Procurement]) -> int:
         """Writes records in batches; repeated execution does not create duplicates (using merge)."""
         written = 0
         batch: list[dict[str, Any]] = []
+
         for procurement in procurements:
             batch.append(_to_row(procurement))
+
             if len(batch) >= self._batch_size:
                 written += self._flush(batch)
                 batch = []
+
         if batch:
             written += self._flush(batch)
+
         return written
 
     def add_many_fast(self, procurements: Iterable[Procurement]) -> int:
@@ -171,28 +222,58 @@ class SqlProcurementRepository:
 
         for procurement in procurements:
             batch.append(_to_row(procurement))
+
             if len(batch) >= self._batch_size:
                 written += self._flush_fast(batch)
                 batch = []
+
         if batch:
             written += self._flush_fast(batch)
+
         return written
 
     def _flush_fast(self, batch: list[dict[str, Any]]) -> int:
         """Bulk-inserts a batch of rows into SQLite, ignoring conflicts on `id`."""
         if not batch:
             return 0
+
         # Using SQLite upsert (idempotency via ID conflict)
         stmt = sqlite_insert(ProcurementRow).values(batch)
         stmt = stmt.on_conflict_do_nothing(index_elements=["id"])
 
         result = self._session.execute(stmt)
+
         return getattr(result, "rowcount", len(batch))
 
     def count(self) -> int:
         """Returns the total number of records in the procurements table."""
         result: Any = self._session.execute(select(func.count(ProcurementRow.id))).scalar_one()
+
         return int(result) if result is not None else 0
+
+    def total_amount(self) -> float:
+        """Returns the sum of all non-null procurement amounts."""
+        result: Any = self._session.execute(
+            select(func.coalesce(func.sum(ProcurementRow.amount), 0.0))
+        ).scalar_one()
+
+        return float(result)
+
+    def count_companies(self) -> int:
+        """Returns the number of unique companies."""
+        result: Any = self._session.execute(
+            select(func.count(func.distinct(ProcurementRow.company)))
+        ).scalar_one()
+
+        return int(result)
+
+    def count_categories(self) -> int:
+        """Returns the number of unique non-null categories."""
+        result: Any = self._session.execute(
+            select(func.count(func.distinct(ProcurementRow.category)))
+        ).scalar_one()
+
+        return int(result)
 
     def by_category(self, category: str) -> list[Procurement]:
         """Returns procurements for the specified category."""
@@ -201,18 +282,23 @@ class SqlProcurementRepository:
             .scalars()
             .all()
         )
+
         return [row.to_domain() for row in rows]
 
     def top_companies(self, limit: int = 5) -> list[tuple[str, int]]:
         """Returns the top companies ranked by the number of procurements."""
         rows = list(
             self._session.execute(
-                select(ProcurementRow.company, func.count().label("n"))
+                select(
+                    ProcurementRow.company,
+                    func.count().label("n"),
+                )
                 .group_by(ProcurementRow.company)
                 .order_by(func.count().desc())
                 .limit(limit)
             ).all()
         )
+
         return [
             (str(company), int(n)) for company, n in rows if company is not None and n is not None
         ]
@@ -220,4 +306,5 @@ class SqlProcurementRepository:
     def average_amount(self) -> float:
         """Returns the average procurement amount, or `0.0` if no amounts are available."""
         result: Any = self._session.execute(select(func.avg(ProcurementRow.amount))).scalar_one()
+
         return float(result) if result is not None else 0.0

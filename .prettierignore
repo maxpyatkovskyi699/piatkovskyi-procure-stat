@@ -1,0 +1,33 @@
+# Python environment
+.venv/
+venv/
+
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+build/
+coverage/
+htmlcov/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Database and backups
+*.db
+*.sqlite3
+backups/
+
+# Generated CSS
+src/procure_stat/interfaces/web/static/css/
+
+# Generated files
+*.min.js
+*.min.css
+
+src/procure_stat/interfaces/web/templates
