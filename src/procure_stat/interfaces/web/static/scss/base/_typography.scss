@@ -1,0 +1,44 @@
+﻿@use "../abstracts/variables" as *;
+
+body {
+    color: $color-text;
+    font-family: $font-family;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+    margin-top: 0;
+}
+
+h1,
+h2,
+h3 {
+    color: $color-text;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+}
+
+h1 {
+    margin-bottom: 8px;
+    font-size: clamp(28px, 3vw, 36px);
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 20px;
+    font-weight: 650;
+}
+
+p {
+    color: $color-text-secondary;
+}
+
+::selection {
+    color: #FFFFFF;
+    background: $color-primary;
+}

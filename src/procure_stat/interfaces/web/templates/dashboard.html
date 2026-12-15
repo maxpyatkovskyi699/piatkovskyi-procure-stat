@@ -1,0 +1,117 @@
+﻿{% extends "base.html" %} {% block title %}Dashboard | ProcureStat{% endblock %} {% block content %}
+
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">OVERVIEW</p>
+    <h1>Dashboard</h1>
+    <p class="subtitle">Public procurement monitoring and analytics.</p>
+  </div>
+</section>
+
+<section class="stats-grid">
+  <article class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__label">Total Procurements</span>
+      <span class="stat-card__icon">#</span>
+    </div>
+    <p class="stat-card__value">{{ "{:,}".format(total_procurements) }}</p>
+    <p class="stat-card__description">Registered procurement records</p>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__label">Total Value</span>
+      <span class="stat-card__icon">$</span>
+    </div>
+    <p class="stat-card__value">{{ "{:,.2f}".format(total_amount) }}</p>
+    <p class="stat-card__description">Sum of reported procurement amounts</p>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__label">Companies</span>
+      <span class="stat-card__icon">C</span>
+    </div>
+    <p class="stat-card__value">{{ "{:,}".format(unique_companies) }}</p>
+    <p class="stat-card__description">Unique contracting companies</p>
+  </article>
+
+  <article class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__label">Categories</span>
+      <span class="stat-card__icon">▦</span>
+    </div>
+    <p class="stat-card__value">{{ "{:,}".format(categories_count) }}</p>
+    <p class="stat-card__description">Unique procurement categories</p>
+  </article>
+</section>
+
+<section class="dashboard-grid">
+  <article class="dashboard-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Highest-value Procurements</h2>
+        <p>Procurements ranked by reported amount</p>
+      </div>
+      <a href="/tenders" class="text-link">View all</a>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Company</th>
+            <th>Category</th>
+            <th class="text-right">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in top_procurements %}
+          <tr>
+            <td class="table-title">{{ item.title }}</td>
+            <td>{{ item.company }}</td>
+            <td>{{ item.category or "Uncategorized" }}</td>
+            <td class="text-right amount-cell">
+              {% if item.amount is not none %} {{ "{:,.2f}".format(item.amount) }} {% else %} — {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="empty-state">No procurement records available.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="dashboard-panel companies-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Top Companies</h2>
+        <p>By number of procurements</p>
+      </div>
+    </div>
+
+    <div class="company-list">
+      {% for company, count in top_companies %}
+      <div class="company-item">
+        <span class="company-name">{{ company }}</span>
+        <span class="company-count">{{ count }}</span>
+      </div>
+      {% else %}
+      <p class="empty-state">No companies available.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="dashboard-summary">
+  <div>
+    <span class="summary-label">Average Procurement Amount</span>
+    <strong>{{ "{:,.2f}".format(average_amount) }}</strong>
+  </div>
+</section>
+
+{% endblock %}

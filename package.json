@@ -1,0 +1,28 @@
+{
+  "name": "piatkovskyi-procure-stat",
+  "version": "1.0.0",
+  "description": "[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org/)\r [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)\r [![Mypy](https://img.shields.io/badge/Mypy-checked-blue)](https://mypy.readthedocs.io/)\r [![CodeFactor](https://www.codefactor.io/repository/github/maxpyatkovskyi699/piatkovskyi-procure-stat/badge)](https://www.codefactor.io/repository/github/maxpyatkovskyi699/piatkovskyi-procure-stat)",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "build:css": "sass src/procure_stat/interfaces/web/static/scss/styles.scss src/procure_stat/interfaces/web/static/css/styles.css --no-source-map",
+    "watch:css": "sass --watch src/procure_stat/interfaces/web/static/scss/styles.scss src/procure_stat/interfaces/web/static/css/styles.css --no-source-map"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat/issues"
+  },
+  "homepage": "https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat#readme",
+  "devDependencies": {
+    "sass": "^1.109.0"
+  }
+}

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from procure_stat.domain.models import Procurement
 from procure_stat.domain.ports import ProcurementRepository
-from procure_stat.interfaces.api.deps import get_repository
+from procure_stat.interfaces.api.deps import RepositoryDep, SessionDep
 from procure_stat.interfaces.api.schemas import (
     ProcurementCreateIn,
     ProcurementListOut,
@@ -15,14 +15,6 @@ from procure_stat.interfaces.api.schemas import (
 )
 
 router = APIRouter()
-RepoDep = Depends(get_repository)
-
-
-def _commit_if_session_present(repo: ProcurementRepository) -> None:
-    """Commits the transaction if the repository has an active SQLAlchemy session."""
-    session: Any = getattr(repo, "_session", None)
-    if session is not None and hasattr(session, "commit"):
-        session.commit()
 
 
 def _make_record_id(title: str, company: str | None) -> str:
@@ -44,7 +36,11 @@ def _has_duplicate_pair(
     page_size = 200
 
     while True:
-        batch = repo.search(company=company, limit=page_size, offset=offset)
+        batch = repo.search(
+            company=company,
+            limit=page_size,
+            offset=offset,
+        )
 
         if not batch:
             return False
@@ -63,22 +59,37 @@ def list_procurements(
     company: str | None = Query(default=None),
     category: str | None = Query(default=None),
     min_amount: float | None = Query(default=None, ge=0.0),
+    max_amount: float | None = Query(default=None, ge=0.0),
+    sort_by: Literal["id", "amount"] = Query(default="id"),
+    sort_order: Literal["asc", "desc"] = Query(default="asc"),
     limit: int = Query(default=20, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    repo: ProcurementRepository = RepoDep,
+    *,
+    repo: RepositoryDep,
 ) -> ProcurementListOut:
-    """Returns a filtered list of procurements with pagination."""
+    """Returns filtered, sorted, and paginated procurement records."""
+    if min_amount is not None and max_amount is not None and min_amount > max_amount:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="min_amount cannot exceed max_amount",
+        )
+
     items = repo.search(
         company=company,
         category=category,
         min_amount=min_amount,
+        max_amount=max_amount,
+        sort_by=sort_by,
+        sort_order=sort_order,
         limit=limit,
         offset=offset,
     )
+
     total = repo.count_matching(
         company=company,
         category=category,
         min_amount=min_amount,
+        max_amount=max_amount,
     )
 
     return ProcurementListOut(
@@ -92,7 +103,7 @@ def list_procurements(
 @router.get("/procurements/{record_id}", response_model=ProcurementOut)
 def get_procurement(
     record_id: str,
-    repo: ProcurementRepository = RepoDep,
+    repo: RepositoryDep,
 ) -> ProcurementOut:
     """Returns a procurement by ID, or a 404 response if it does not exist."""
     record = repo.get(record_id)
@@ -113,10 +124,16 @@ def get_procurement(
 )
 def create_procurement(
     payload: ProcurementCreateIn,
-    repo: ProcurementRepository = RepoDep,
+    *,
+    repo: RepositoryDep,
+    session: SessionDep,
 ) -> ProcurementOut:
     """Creates a procurement and returns 409 if the title + company pair is a duplicate."""
-    if _has_duplicate_pair(repo, title=payload.title, company=payload.company):
+    if _has_duplicate_pair(
+        repo,
+        title=payload.title,
+        company=payload.company,
+    ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
@@ -126,7 +143,10 @@ def create_procurement(
         )
 
     domain_item = Procurement(
-        id=_make_record_id(title=payload.title, company=payload.company),
+        id=_make_record_id(
+            title=payload.title,
+            company=payload.company,
+        ),
         title=payload.title,
         company=payload.company,
         amount=payload.amount,
@@ -134,6 +154,6 @@ def create_procurement(
     )
 
     saved = repo.add_one(domain_item)
-    _commit_if_session_present(repo)
+    session.commit()
 
     return ProcurementOut.of(saved)

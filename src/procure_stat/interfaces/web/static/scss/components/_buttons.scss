@@ -1,0 +1,26 @@
+﻿@use "../abstracts/variables" as *;
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    border-radius: $radius-md;
+    background: $color-primary;
+    color: #FFFFFF;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+
+    &:hover {
+        background: $color-primary-dark;
+    }
+
+    &:focus-visible {
+        outline: 3px solid $color-primary-light;
+        outline-offset: 2px;
+    }
+}
