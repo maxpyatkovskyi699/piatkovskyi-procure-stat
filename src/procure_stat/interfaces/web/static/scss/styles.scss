@@ -8,6 +8,7 @@
 @use "components/tables";
 
 @use "pages/dashboard";
+@use "pages/auth";
 
 // Analytics
 .analytics-grid {
@@ -188,3 +189,4 @@
     }
   }
 }
+
