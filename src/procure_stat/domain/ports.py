@@ -4,7 +4,7 @@ from collections.abc import Iterable, Iterator
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from procure_stat.domain.models import Procurement
-from procure_stat.domain.read_models import ProcurementRecord
+from procure_stat.domain.read_models import ProcurementRecord, UserRecord
 
 
 class Source(Protocol):
@@ -92,4 +92,29 @@ class ProcurementRepository(ProcurementSink, Protocol):
 
     def count_categories(self) -> int:
         """Returns the number of unique non-null categories."""
+        ...
+
+
+@runtime_checkable
+class UserRepository(Protocol):
+    """Repository interface for user account persistence."""
+
+    def get_by_id(self, user_id: str) -> UserRecord | None:
+        """Returns a user by identifier."""
+        ...
+
+    def get_by_email(self, email: str) -> UserRecord | None:
+        """Returns a user by normalized email address."""
+        ...
+
+    def create(self, email: str, password_hash: str) -> UserRecord:
+        """Creates a regular active user account."""
+        ...
+
+    def list_users(self, limit: int = 50, offset: int = 0) -> list[UserRecord]:
+        """Returns users ordered by creation date, newest first."""
+        ...
+
+    def count(self) -> int:
+        """Returns the total number of registered users."""
         ...
