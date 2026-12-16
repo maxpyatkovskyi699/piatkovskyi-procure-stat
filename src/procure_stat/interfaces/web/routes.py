@@ -6,11 +6,18 @@ import math
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
 from starlette.responses import Response
 
-from ..api.deps import RepositoryDep
+from procure_stat.adapters.persistence.watchlist_repository import (
+    SqlWatchlistRepository,
+)
+from procure_stat.domain.read_models import UserRecord
+from procure_stat.interfaces.api.deps import RepositoryDep, get_session
+from procure_stat.interfaces.web.auth_routes import get_csrf_token
+from procure_stat.interfaces.web.deps import get_optional_current_user
 
 WEB_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
@@ -44,10 +51,18 @@ def parse_optional_amount(
 
 
 @router.get("/", name="dashboard")
-def dashboard(request: Request, repo: RepositoryDep) -> Response:
+def dashboard(
+    request: Request,
+    repo: RepositoryDep,
+    current_user: Annotated[
+        UserRecord | None,
+        Depends(get_optional_current_user),
+    ],
+) -> Response:
     """Renders the dashboard with live procurement statistics."""
     context = {
         "title": "Dashboard",
+        "current_user": current_user,
         "total_procurements": repo.count(),
         "total_amount": repo.total_amount(),
         "unique_companies": repo.count_companies(),
@@ -72,6 +87,11 @@ def dashboard(request: Request, repo: RepositoryDep) -> Response:
 def tenders(
     request: Request,
     repo: RepositoryDep,
+    session: Annotated[Session, Depends(get_session)],
+    current_user: Annotated[
+        UserRecord | None,
+        Depends(get_optional_current_user),
+    ],
     company: Annotated[str | None, Query()] = None,
     category: Annotated[str | None, Query()] = None,
     min_amount: Annotated[str | None, Query()] = None,
@@ -108,6 +128,18 @@ def tenders(
         offset=offset,
     )
 
+    saved_ids: set[str] = set()
+    csrf_token = ""
+
+    if current_user is not None:
+        watchlist_repo = SqlWatchlistRepository(session)
+        saved_ids = {item.id for item in watchlist_repo.list_for_user(current_user.id)}
+        csrf_token = get_csrf_token(request)
+
+    return_to = request.url.path
+    if request.url.query:
+        return_to += f"?{request.url.query}"
+
     total = repo.count_matching(
         company=company,
         category=category,
@@ -143,8 +175,12 @@ def tenders(
 
     context = {
         "title": "Tenders",
+        "current_user": current_user,
         "request": request,
         "items": items,
+        "saved_ids": saved_ids,
+        "csrf_token": csrf_token,
+        "return_to": return_to,
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -173,6 +209,11 @@ def tender_detail(
     record_id: str,
     request: Request,
     repo: RepositoryDep,
+    session: Annotated[Session, Depends(get_session)],
+    current_user: Annotated[
+        UserRecord | None,
+        Depends(get_optional_current_user),
+    ],
 ) -> Response:
     """Renders details of a single procurement record."""
     item = repo.get(record_id)
@@ -180,18 +221,37 @@ def tender_detail(
     if item is None:
         raise HTTPException(status_code=404, detail="Procurement not found")
 
+    is_saved = False
+    csrf_token = ""
+
+    if current_user is not None:
+        watchlist_repo = SqlWatchlistRepository(session)
+        is_saved = watchlist_repo.contains(current_user.id, item.id)
+        csrf_token = get_csrf_token(request)
+
     return templates.TemplateResponse(
         request=request,
         name="tenders/detail.html",
         context={
             "title": item.title,
             "item": item,
+            "current_user": current_user,
+            "is_saved": is_saved,
+            "csrf_token": csrf_token,
+            "return_to": request.url.path,
         },
     )
 
 
 @router.get("/analytics", name="analytics")
-def analytics(request: Request, repo: RepositoryDep) -> Response:
+def analytics(
+    request: Request,
+    repo: RepositoryDep,
+    current_user: Annotated[
+        UserRecord | None,
+        Depends(get_optional_current_user),
+    ],
+) -> Response:
     """Renders procurement analytics based on stored records."""
     total_procurements = repo.count()
     top_companies = repo.top_companies(limit=10)
@@ -207,6 +267,7 @@ def analytics(request: Request, repo: RepositoryDep) -> Response:
 
     context = {
         "title": "Analytics",
+        "current_user": current_user,
         "total_procurements": total_procurements,
         "total_amount": repo.total_amount(),
         "average_amount": repo.average_amount(),

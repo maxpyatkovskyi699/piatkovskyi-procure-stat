@@ -1,0 +1,104 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Watchlist | ProcureStat{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">PERSONAL COLLECTION</p>
+        <h1>My Watchlist</h1>
+        <p class="subtitle">
+            Keep track of procurement opportunities that interest you.
+        </p>
+    </div>
+    <a href="/tenders" class="button button--secondary">
+        Browse tenders
+    </a>
+</section>
+
+<section class="dashboard-panel tenders-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Saved procurements</h2>
+            <p>{{ items|length }} saved records</p>
+        </div>
+    </div>
+
+    {% if items %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Procurement</th>
+                        <th>Company</th>
+                        <th>Category</th>
+                        <th class="text-right">Amount</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td class="table-title">
+                                <a
+                                    href="/tenders/{{ item.id }}"
+                                    class="text-link"
+                                >
+                                    {{ item.title }}
+                                </a>
+                            </td>
+
+                            <td>{{ item.company or "—" }}</td>
+                            <td>{{ item.category or "Uncategorized" }}</td>
+
+                            <td class="text-right amount-cell">
+                                {% if item.amount is not none %}
+                                    {{ "{:,.2f}".format(item.amount) }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <form
+                                    method="post"
+                                    action="/watchlist/{{ item.id }}/remove"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token }}"
+                                    >
+                                    <input
+                                        type="hidden"
+                                        name="return_to"
+                                        value="/watchlist"
+                                    >
+                                    <button
+                                        type="submit"
+                                        class="button button--secondary"
+                                    >
+                                        Remove
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>Your watchlist is empty</h3>
+            <p>
+                Save interesting procurement records to access them here.
+            </p>
+            <a href="/tenders" class="button button--primary">
+                Explore tenders
+            </a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

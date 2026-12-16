@@ -1,5 +1,4 @@
-
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}{{ item.title }} | ProcureStat{% endblock %}
 
@@ -18,6 +17,60 @@
         <div>
             <h2>Procurement Information</h2>
             <p>Record ID: {{ item.id }}</p>
+        </div>
+
+        <div class="detail-actions">
+            {% if current_user %}
+                {% if is_saved %}
+                    <form
+                        method="post"
+                        action="/watchlist/{{ item.id }}/remove"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token }}"
+                        >
+                        <input
+                            type="hidden"
+                            name="return_to"
+                            value="{{ return_to }}"
+                        >
+                        <button
+                            type="submit"
+                            class="button button--secondary"
+                        >
+                            Remove from Watchlist
+                        </button>
+                    </form>
+                {% else %}
+                    <form
+                        method="post"
+                        action="/watchlist/{{ item.id }}/add"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token }}"
+                        >
+                        <input
+                            type="hidden"
+                            name="return_to"
+                            value="{{ return_to }}"
+                        >
+                        <button
+                            type="submit"
+                            class="button button--primary"
+                        >
+                            Add to Watchlist
+                        </button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <a href="/login" class="button button--primary">
+                    Sign in to save
+                </a>
+            {% endif %}
         </div>
     </div>
 

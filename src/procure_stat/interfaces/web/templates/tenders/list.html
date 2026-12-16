@@ -1,5 +1,4 @@
-
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}Tenders | ProcureStat{% endblock %}
 
@@ -140,6 +139,7 @@
                     <th>Company</th>
                     <th>Category</th>
                     <th class="text-right">Amount</th>
+                    <th>Watchlist</th>
                 </tr>
             </thead>
 
@@ -151,8 +151,11 @@
                                 {{ item.title }}
                             </a>
                         </td>
+
                         <td>{{ item.company or "—" }}</td>
+
                         <td>{{ item.category or "Uncategorized" }}</td>
+
                         <td class="text-right amount-cell">
                             {% if item.amount is not none %}
                                 {{ "{:,.2f}".format(item.amount) }}
@@ -160,10 +163,64 @@
                                 —
                             {% endif %}
                         </td>
+
+                        <td>
+                            {% if current_user %}
+                                {% if item.id in saved_ids %}
+                                    <form
+                                        method="post"
+                                        action="/watchlist/{{ item.id }}/remove"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token }}"
+                                        >
+                                        <input
+                                            type="hidden"
+                                            name="return_to"
+                                            value="{{ return_to }}"
+                                        >
+                                        <button
+                                            type="submit"
+                                            class="button button--secondary"
+                                        >
+                                            Remove
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <form
+                                        method="post"
+                                        action="/watchlist/{{ item.id }}/add"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token }}"
+                                        >
+                                        <input
+                                            type="hidden"
+                                            name="return_to"
+                                            value="{{ return_to }}"
+                                        >
+                                        <button
+                                            type="submit"
+                                            class="button button--primary"
+                                        >
+                                            Add
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            {% else %}
+                                <a href="/login" class="text-link">
+                                    Sign in
+                                </a>
+                            {% endif %}
+                        </td>
                     </tr>
                 {% else %}
                     <tr>
-                        <td colspan="4" class="empty-state">
+                        <td colspan="5" class="empty-state">
                             No procurement records match your filters.
                         </td>
                     </tr>
