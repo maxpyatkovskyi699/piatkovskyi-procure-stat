@@ -68,10 +68,23 @@ def register(
     session: Annotated[Session, Depends(get_session)],
     email: Annotated[str, Form()],
     password: Annotated[str, Form()],
+    confirm_password: Annotated[str, Form()],
     csrf_token: Annotated[str, Form()],
 ) -> Response:
     """Registers a new user account."""
     validate_csrf_token(request, csrf_token)
+
+    if password != confirm_password:
+        return templates.TemplateResponse(
+            request=request,
+            name="auth/register.html",
+            context={
+                "title": "Create account",
+                "csrf_token": get_csrf_token(request),
+                "error": "Passwords do not match.",
+            },
+            status_code=400,
+        )
 
     service = AuthService(SqlUserRepository(session))
 

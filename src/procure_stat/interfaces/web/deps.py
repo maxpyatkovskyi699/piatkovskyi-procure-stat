@@ -12,23 +12,30 @@ from procure_stat.domain.read_models import UserRecord
 from procure_stat.interfaces.api.deps import get_session
 
 
-def get_current_user(
+def get_optional_current_user(
     request: Request,
     session: Annotated[Session, Depends(get_session)],
-) -> UserRecord:
-    """Returns the authenticated active user."""
+) -> UserRecord | None:
+    """Returns the authenticated active user or None for guests."""
     user_id = request.session.get("user_id")
 
     if not isinstance(user_id, str):
-        raise HTTPException(
-            status_code=401,
-            detail="Authentication required.",
-        )
+        return None
 
     user = SqlUserRepository(session).get_by_id(user_id)
 
     if user is None or not user.is_active:
         request.session.clear()
+        return None
+
+    return user
+
+
+def get_current_user(
+    user: Annotated[UserRecord | None, Depends(get_optional_current_user)],
+) -> UserRecord:
+    """Returns the authenticated active user."""
+    if user is None:
         raise HTTPException(
             status_code=401,
             detail="Authentication required.",

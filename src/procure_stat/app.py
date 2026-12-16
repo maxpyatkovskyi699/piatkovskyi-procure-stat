@@ -23,6 +23,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     """Application factory, useful for tests and different configurations."""
     app_settings = settings or Settings()
 
+    session_secret = app_settings.session_secret_key
+    if not session_secret and app_settings.environment == "development":
+        session_secret = secrets.token_urlsafe(32)
+
     app = FastAPI(
         title="ProcureStat API",
         version="0.1.0",
@@ -31,7 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.add_middleware(
         SessionMiddleware,
-        secret_key=app_settings.session_secret_key or secrets.token_urlsafe(32),
+        secret_key=session_secret,
         session_cookie="procure_stat_session",
         max_age=app_settings.session_max_age,
         same_site="lax",

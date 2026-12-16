@@ -55,6 +55,7 @@ def test_register_page_returns_form(auth_client: TestClient) -> None:
     assert response.status_code == 200
     assert "Create account" in response.text
     assert 'name="csrf_token"' in response.text
+    assert 'name="confirm_password"' in response.text
 
 
 def test_register_creates_user(
@@ -69,6 +70,7 @@ def test_register_creates_user(
         data={
             "email": "NewUser@example.com",
             "password": "StrongPassword123",
+            "confirm_password": "StrongPassword123",
             "csrf_token": csrf_token,
         },
         follow_redirects=False,
@@ -81,6 +83,30 @@ def test_register_creates_user(
     assert user is not None
     assert user.role == "user"
     assert user.password_hash != "StrongPassword123"
+
+
+def test_register_rejects_mismatched_passwords(
+    auth_client: TestClient,
+    db_session: Session,
+) -> None:
+    page = auth_client.get("/register")
+    csrf_token = extract_csrf_token(page)
+
+    response = auth_client.post(
+        "/register",
+        data={
+            "email": "new@example.com",
+            "password": "StrongPassword123",
+            "confirm_password": "DifferentPassword123",
+            "csrf_token": csrf_token,
+        },
+    )
+
+    assert response.status_code == 400
+    assert "Passwords do not match." in response.text
+
+    user = db_session.scalar(select(UserRow).where(UserRow.email == "new@example.com"))
+    assert user is None
 
 
 def test_register_rejects_duplicate_email(
@@ -97,6 +123,7 @@ def test_register_rejects_duplicate_email(
         data={
             "email": "test@example.com",
             "password": "StrongPassword123",
+            "confirm_password": "StrongPassword123",
             "csrf_token": csrf_token,
         },
     )
@@ -116,6 +143,7 @@ def test_register_rejects_short_password(
         data={
             "email": "new@example.com",
             "password": "short",
+            "confirm_password": "short",
             "csrf_token": csrf_token,
         },
     )
@@ -132,6 +160,7 @@ def test_register_rejects_invalid_csrf(
         data={
             "email": "new@example.com",
             "password": "StrongPassword123",
+            "confirm_password": "StrongPassword123",
             "csrf_token": "invalid-token",
         },
     )
