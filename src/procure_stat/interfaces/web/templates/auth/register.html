@@ -1,0 +1,38 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Create account | ProcureStat{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+    <div class="auth-card">
+        <h1>Create account</h1>
+        <p class="auth-subtitle">Create your ProcureStat account.</p>
+
+        {% if error %}
+        <div class="auth-error" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="/register" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email"
+                   maxlength="320" autocomplete="email" required>
+
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password"
+                   minlength="8" maxlength="128"
+                   autocomplete="new-password" required>
+
+            <button type="submit" class="button auth-submit">
+                Create account
+            </button>
+        </form>
+
+        <p class="auth-switch">
+            Already have an account?
+            <a href="/login">Sign in</a>
+        </p>
+    </div>
+</section>
+{% endblock %}
