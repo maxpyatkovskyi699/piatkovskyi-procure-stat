@@ -1,3 +1,5 @@
+"""Tests for the SQL user repository."""
+
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -16,9 +18,7 @@ from procure_stat.domain.ports import UserRepository
 @pytest.fixture
 def repo(tmp_path: Path) -> Iterator[SqlUserRepository]:
     """Creates a user repository backed by a temporary SQLite database."""
-    from pathlib import Path
-
-    database_path = Path(str(tmp_path)) / "users.db"
+    database_path = tmp_path / "users.db"
     engine = make_engine(database_path)
     Base.metadata.create_all(engine)
 
@@ -59,10 +59,13 @@ def test_get_by_id(repo: SqlUserRepository) -> None:
 
     found = repo.get_by_id(created.id)
 
+    assert found is not None
     assert found == created
 
 
-def test_get_by_id_returns_none_for_missing_user(repo: SqlUserRepository) -> None:
+def test_get_by_id_returns_none_for_missing_user(
+    repo: SqlUserRepository,
+) -> None:
     assert repo.get_by_id("missing-id") is None
 
 
@@ -71,10 +74,13 @@ def test_get_by_email(repo: SqlUserRepository) -> None:
 
     found = repo.get_by_email("  USER@EXAMPLE.COM ")
 
+    assert found is not None
     assert found == created
 
 
-def test_get_by_email_returns_none_for_missing_user(repo: SqlUserRepository) -> None:
+def test_get_by_email_returns_none_for_missing_user(
+    repo: SqlUserRepository,
+) -> None:
     assert repo.get_by_email("missing@example.com") is None
 
 
@@ -132,3 +138,70 @@ def test_create_rejects_duplicate_email(repo: SqlUserRepository) -> None:
 
     with pytest.raises(IntegrityError):
         repo.create("USER@example.com", "hash-2")
+
+
+def test_count_active_admins(repo: SqlUserRepository) -> None:
+    first = repo.create("first@example.com", "hash-1")
+    second = repo.create("second@example.com", "hash-2")
+
+    assert repo.count_active_admins() == 0
+
+    assert repo.update_role(first.id, "admin") is True
+    assert repo.update_role(second.id, "admin") is True
+
+    assert repo.count_active_admins() == 2
+
+    assert repo.set_active(first.id, False) is True
+
+    assert repo.count_active_admins() == 1
+
+
+def test_update_role(repo: SqlUserRepository) -> None:
+    user = repo.create("user@example.com", "hashed-password")
+
+    assert repo.update_role(user.id, "admin") is True
+
+    updated_user = repo.get_by_id(user.id)
+    assert updated_user is not None
+    assert updated_user.role == "admin"
+
+    assert repo.update_role(user.id, "user") is True
+
+    updated_user = repo.get_by_id(user.id)
+    assert updated_user is not None
+    assert updated_user.role == "user"
+
+
+def test_update_role_rejects_invalid_role(repo: SqlUserRepository) -> None:
+    user = repo.create("user@example.com", "hashed-password")
+
+    with pytest.raises(ValueError):
+        repo.update_role(user.id, "superadmin")
+
+
+def test_update_role_returns_false_for_missing_user(
+    repo: SqlUserRepository,
+) -> None:
+    assert repo.update_role("missing-id", "admin") is False
+
+
+def test_set_active(repo: SqlUserRepository) -> None:
+    user = repo.create("user@example.com", "hashed-password")
+
+    assert repo.set_active(user.id, False) is True
+
+    updated_user = repo.get_by_id(user.id)
+    assert updated_user is not None
+    assert updated_user.is_active is False
+
+    assert repo.set_active(user.id, True) is True
+
+    updated_user = repo.get_by_id(user.id)
+    assert updated_user is not None
+    assert updated_user.is_active is True
+
+
+def test_set_active_returns_false_for_missing_user(
+    repo: SqlUserRepository,
+) -> None:
+    assert repo.set_active("missing-id", False) is False

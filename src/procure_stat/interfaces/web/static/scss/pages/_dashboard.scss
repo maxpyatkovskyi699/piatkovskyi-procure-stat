@@ -257,3 +257,61 @@ td {
     }
   }
 }
+
+// Admin user management
+.admin-inline-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 190px;
+
+  select {
+    min-width: 95px;
+    padding: 7px 9px;
+    border: 1px solid $color-border;
+    border-radius: $radius-sm;
+    background: $color-surface;
+    color: $color-text;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:focus {
+      outline: 2px solid $color-primary-light;
+      outline-offset: 1px;
+    }
+  }
+
+  button {
+    padding: 5px 0;
+    border: 0;
+    background: transparent;
+    color: $color-primary;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+
+    &:hover {
+      color: $color-primary-dark;
+    }
+  }
+}
+
+.success-message {
+  margin-bottom: 20px;
+  padding: 13px 16px;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  background: $color-background;
+  color: $color-primary;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .admin-inline-form {
+    min-width: 180px;
+    gap: 6px;
+  }
+}

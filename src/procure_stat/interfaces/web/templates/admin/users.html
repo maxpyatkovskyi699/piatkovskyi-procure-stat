@@ -1,0 +1,103 @@
+﻿{% extends "base.html" %}
+
+{% block title %}User Management | ProcureStat{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">SYSTEM MANAGEMENT</p>
+        <h1>User Management</h1>
+        <p class="subtitle">Manage registered accounts, roles and access permissions.</p>
+    </div>
+    <a href="/admin" class="text-link">Back to administration</a>
+</section>
+
+{% if request.query_params.get("updated") == "role" %}
+    <p class="success-message">User role successfully updated.</p>
+{% elif request.query_params.get("updated") == "status" %}
+    <p class="success-message">User status successfully updated.</p>
+{% endif %}
+
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Registered Users</h2>
+            <p>{{ users | length }} users displayed</p>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Account Status</th>
+                    <th>Registered</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td class="table-title">{{ user.email }}</td>
+
+                    <td>
+                        <form
+                            action="/admin/users/{{ user.id }}/role"
+                            method="post"
+                            class="admin-inline-form"
+                        >
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                            <select name="role" aria-label="Role for {{ user.email }}">
+                                <option value="user" {% if user.role == "user" %}selected{% endif %}>
+                                    User
+                                </option>
+                                <option value="admin" {% if user.role == "admin" %}selected{% endif %}>
+                                    Admin
+                                </option>
+                            </select>
+
+                            <button type="submit" class="text-link">Update</button>
+                        </form>
+                    </td>
+
+                    <td>
+                        <form
+                            action="/admin/users/{{ user.id }}/status"
+                            method="post"
+                            class="admin-inline-form"
+                        >
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                            <select name="is_active" aria-label="Status for {{ user.email }}">
+                                <option value="true" {% if user.is_active %}selected{% endif %}>
+                                    Active
+                                </option>
+                                <option value="false" {% if not user.is_active %}selected{% endif %}>
+                                    Inactive
+                                </option>
+                            </select>
+
+                            <button type="submit" class="text-link">Update</button>
+                        </form>
+                    </td>
+
+                    <td>
+                        {% if user.created_at %}
+                            {{ user.created_at.strftime("%d.%m.%Y %H:%M") }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="empty-state">No users found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,3 +1,5 @@
+"""SQLAlchemy implementation of the user repository."""
+
 from __future__ import annotations
 
 import uuid
@@ -35,10 +37,8 @@ class SqlUserRepository:
     def get_by_email(self, email: str) -> UserRecord | None:
         """Returns a user by normalized email address."""
         normalized_email = email.strip().lower()
-
         statement = select(UserRow).where(UserRow.email == normalized_email)
         row = self.session.scalar(statement)
-
         return self._to_record(row) if row is not None else None
 
     def create(self, email: str, password_hash: str) -> UserRecord:
@@ -50,11 +50,9 @@ class SqlUserRepository:
             role="user",
             is_active=True,
         )
-
         self.session.add(row)
         self.session.flush()
         self.session.refresh(row)
-
         return self._to_record(row)
 
     def list_users(self, limit: int = 50, offset: int = 0) -> list[UserRecord]:
@@ -70,7 +68,6 @@ class SqlUserRepository:
             .limit(limit)
             .offset(offset)
         )
-
         rows = self.session.scalars(statement).all()
         return [self._to_record(row) for row in rows]
 
@@ -78,3 +75,38 @@ class SqlUserRepository:
         """Returns the total number of registered users."""
         statement = select(func.count()).select_from(UserRow)
         return self.session.scalar(statement) or 0
+
+    def count_active_admins(self) -> int:
+        """Returns the number of active administrator accounts."""
+        statement = (
+            select(func.count())
+            .select_from(UserRow)
+            .where(
+                UserRow.role == "admin",
+                UserRow.is_active.is_(True),
+            )
+        )
+        return self.session.scalar(statement) or 0
+
+    def update_role(self, user_id: str, role: str) -> bool:
+        """Updates a user's role."""
+        if role not in {"user", "admin"}:
+            raise ValueError("Role must be either 'user' or 'admin'.")
+
+        row = self.session.get(UserRow, user_id)
+        if row is None:
+            return False
+
+        row.role = role
+        self.session.flush()
+        return True
+
+    def set_active(self, user_id: str, is_active: bool) -> bool:
+        """Updates a user's account activation status."""
+        row = self.session.get(UserRow, user_id)
+        if row is None:
+            return False
+
+        row.is_active = is_active
+        self.session.flush()
+        return True
