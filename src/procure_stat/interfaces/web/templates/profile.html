@@ -1,0 +1,27 @@
+﻿{% extends "base.html" %}
+
+{% block title %}My Profile | ProcureStat{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+    <div class="auth-card">
+        <h1>My Profile</h1>
+        <p class="auth-subtitle">Your account information</p>
+
+        <div class="profile-details">
+            <p><strong>Email:</strong> {{ user.email }}</p>
+            <p><strong>Role:</strong> {{ user.role }}</p>
+            <p>
+                <strong>Account status:</strong>
+                {% if user.is_active %}Active{% else %}Inactive{% endif %}
+            </p>
+            <p>
+                <strong>Registered:</strong>
+                {{ user.created_at.strftime("%d.%m.%Y %H:%M") }}
+            </p>
+        </div>
+
+        <a href="/" class="auth-submit">Back to dashboard</a>
+    </div>
+</section>
+{% endblock %}

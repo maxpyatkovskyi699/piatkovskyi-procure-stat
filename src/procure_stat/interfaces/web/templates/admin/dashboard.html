@@ -1,0 +1,93 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Administration | ProcureStat{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">SYSTEM MANAGEMENT</p>
+        <h1>Administration</h1>
+        <p class="subtitle">Monitor the platform and manage user accounts.</p>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <div class="stat-card__top">
+            <span class="stat-card__label">Total Users</span>
+            <span class="stat-card__icon">U</span>
+        </div>
+        <p class="stat-card__value">{{ "{:,}".format(total_users) }}</p>
+        <p class="stat-card__description">Registered accounts</p>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-card__top">
+            <span class="stat-card__label">Active Users</span>
+            <span class="stat-card__icon">A</span>
+        </div>
+        <p class="stat-card__value">{{ "{:,}".format(active_users) }}</p>
+        <p class="stat-card__description">Currently active accounts</p>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-card__top">
+            <span class="stat-card__label">Inactive Users</span>
+            <span class="stat-card__icon">I</span>
+        </div>
+        <p class="stat-card__value">{{ "{:,}".format(inactive_users) }}</p>
+        <p class="stat-card__description">Deactivated accounts</p>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-card__top">
+            <span class="stat-card__label">Procurements</span>
+            <span class="stat-card__icon">#</span>
+        </div>
+        <p class="stat-card__value">{{ "{:,}".format(total_procurements) }}</p>
+        <p class="stat-card__description">Stored procurement records</p>
+    </article>
+</section>
+
+<section class="dashboard-grid">
+    <article class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Platform Overview</h2>
+                <p>Current procurement database statistics</p>
+            </div>
+        </div>
+
+        <div class="company-list">
+            <div class="company-item">
+                <span class="company-name">Total procurement value</span>
+                <span class="company-count">{{ "{:,.2f}".format(total_amount) }}</span>
+            </div>
+            <div class="company-item">
+                <span class="company-name">Procurement categories</span>
+                <span class="company-count">{{ categories_count }}</span>
+            </div>
+        </div>
+    </article>
+
+    <article class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Administration Tools</h2>
+                <p>Manage the platform</p>
+            </div>
+        </div>
+
+        <div class="company-list">
+            <div class="company-item">
+                <span class="company-name">User management</span>
+                <a href="/admin/users" class="text-link">Manage users</a>
+            </div>
+            <div class="company-item">
+                <span class="company-name">Data synchronization</span>
+                <a href="/admin/sync" class="text-link">Open sync</a>
+            </div>
+        </div>
+    </article>
+</section>
+{% endblock %}

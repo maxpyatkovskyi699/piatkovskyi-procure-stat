@@ -1,0 +1,80 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Data Synchronization | ProcureStat{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">SYSTEM MANAGEMENT</p>
+        <h1>Data Synchronization</h1>
+        <p class="subtitle">Import procurement records from the official Prozorro API.</p>
+    </div>
+    <a href="/admin" class="text-link">Back to administration</a>
+</section>
+
+{% if error %}
+    <p class="error-message">{{ error }}</p>
+{% endif %}
+
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Prozorro API</h2>
+            <p>
+                The synchronization processes up to
+                {{ max_pages }}
+                API page(s) per run. Existing records are not duplicated.
+            </p>
+        </div>
+    </div>
+
+    <form action="/admin/sync" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="button button--primary">
+            Start synchronization
+        </button>
+    </form>
+</section>
+
+{% if stats %}
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Synchronization Results</h2>
+            <p>The import completed successfully.</p>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <article class="stat-card">
+            <span class="stat-card__label">Records read</span>
+            <p class="stat-card__value">{{ "{:,}".format(stats.read) }}</p>
+        </article>
+        <article class="stat-card">
+            <span class="stat-card__label">New records</span>
+            <p class="stat-card__value">{{ "{:,}".format(stats.written) }}</p>
+        </article>
+        <article class="stat-card">
+            <span class="stat-card__label">Already stored</span>
+            <p class="stat-card__value">{{ "{:,}".format(stats.kept - stats.written) }}</p>
+        </article>
+        <article class="stat-card">
+            <span class="stat-card__label">Invalid records</span>
+            <p class="stat-card__value">{{ "{:,}".format(stats.invalid) }}</p>
+        </article>
+    </div>
+
+    <div class="company-list">
+        <div class="company-item">
+            <span class="company-name">Duplicates in this import</span>
+            <span class="company-count">{{ stats.duplicates }}</span>
+        </div>
+        <div class="company-item">
+            <span class="company-name">Valid records processed</span>
+            <span class="company-count">{{ stats.kept }}</span>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+

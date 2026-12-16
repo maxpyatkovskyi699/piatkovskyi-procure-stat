@@ -54,7 +54,7 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
 
     app.dependency_overrides[get_repository] = _override_repo
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, base_url="https://testserver") as test_client:
             yield test_client
     finally:
         app.dependency_overrides.clear()
@@ -122,7 +122,7 @@ def real_client(
         "procure_stat.interfaces.api.deps.get_session_maker", lambda: session_factory
     )
     try:
-        with TestClient(app) as test_client:
+        with TestClient(app, base_url="https://testserver") as test_client:
             yield test_client
     finally:
         engine.dispose()

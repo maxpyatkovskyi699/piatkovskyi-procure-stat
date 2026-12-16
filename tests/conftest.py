@@ -8,6 +8,10 @@ from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy.orm import Session
+
+from procure_stat.adapters.persistence.db import make_engine, make_session_maker
+from procure_stat.adapters.persistence.models import Base
 
 ROW: dict[str, Any] = {
     "title": "Major building renovation",
@@ -145,12 +149,6 @@ def jsonl_file(tmp_path: Path, rows: list[dict[str, Any]]) -> Path:
     body = "\n".join(json.dumps(r, ensure_ascii=False) for r in rows)
     path.write_text(body + "\n", encoding="utf-8")
     return path
-
-
-from sqlalchemy.orm import Session
-
-from procure_stat.adapters.persistence.db import make_engine, make_session_maker
-from procure_stat.adapters.persistence.models import Base
 
 
 @pytest.fixture
