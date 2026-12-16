@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import secrets
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
 
+from procure_stat.config import Settings
 from procure_stat.interfaces.api.errors import register_exception_handlers
 from procure_stat.interfaces.api.routes import router as api_router
 from procure_stat.interfaces.web import router as web_router
@@ -16,12 +19,23 @@ REST API for the **ProcureStat** service, designed for viewing, searching, and c
 WEB_STATIC_DIR = Path(__file__).resolve().parent / "interfaces" / "web" / "static"
 
 
-def create_app() -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:
     """Application factory, useful for tests and different configurations."""
+    app_settings = settings or Settings()
+
     app = FastAPI(
         title="ProcureStat API",
         version="0.1.0",
         description=API_DESCRIPTION.strip(),
+    )
+
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=app_settings.session_secret_key or secrets.token_urlsafe(32),
+        session_cookie="procure_stat_session",
+        max_age=app_settings.session_max_age,
+        same_site="lax",
+        https_only=app_settings.session_https_only,
     )
 
     register_exception_handlers(app)

@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     api_token: str = ""
     db_path: Path = Path("procure_stat.db")
 
+    # Session Settings
+    session_secret_key: str = ""
+    session_max_age: int = 43_200
+    session_https_only: bool = False
+
     # Prozorro API Settings
     prozorro_api_base_url: HttpUrl = HttpUrl("https://public-api.prozorro.gov.ua/api/2.5")
     prozorro_timeout: int = 30
