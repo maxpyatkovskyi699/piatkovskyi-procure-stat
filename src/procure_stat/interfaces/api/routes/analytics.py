@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from procure_stat.domain.ports import ProcurementRepository
 from procure_stat.interfaces.api.deps import get_repository
+from procure_stat.interfaces.api.responses import API_ERROR_RESPONSES
 
 router = APIRouter()
 RepoDep = Depends(get_repository)
@@ -18,7 +19,11 @@ class StatsSummaryOut(BaseModel):
     top_companies: list[tuple[str, int]]
 
 
-@router.get("/stats", response_model=StatsSummaryOut)
+@router.get(
+    "/stats",
+    response_model=StatsSummaryOut,
+    responses=API_ERROR_RESPONSES,
+)
 def stats_summary(repo: ProcurementRepository = RepoDep) -> StatsSummaryOut:
     """Returns basic procurement analytics."""
     return StatsSummaryOut(

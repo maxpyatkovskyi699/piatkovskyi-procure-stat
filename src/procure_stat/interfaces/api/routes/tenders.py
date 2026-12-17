@@ -8,6 +8,11 @@ from fastapi import APIRouter, HTTPException, Query, status
 from procure_stat.domain.models import Procurement
 from procure_stat.domain.ports import ProcurementRepository
 from procure_stat.interfaces.api.deps import RepositoryDep, SessionDep
+from procure_stat.interfaces.api.responses import (
+    API_ERROR_RESPONSES,
+    PROCUREMENT_CONFLICT_RESPONSE,
+    PROCUREMENT_NOT_FOUND_RESPONSE,
+)
 from procure_stat.interfaces.api.schemas import (
     ProcurementCreateIn,
     ProcurementListOut,
@@ -54,7 +59,11 @@ def _has_duplicate_pair(
         offset += page_size
 
 
-@router.get("/procurements", response_model=ProcurementListOut)
+@router.get(
+    "/procurements",
+    response_model=ProcurementListOut,
+    responses=API_ERROR_RESPONSES,
+)
 def list_procurements(
     company: str | None = Query(default=None),
     category: str | None = Query(default=None),
@@ -100,7 +109,14 @@ def list_procurements(
     )
 
 
-@router.get("/procurements/{record_id}", response_model=ProcurementOut)
+@router.get(
+    "/procurements/{record_id}",
+    response_model=ProcurementOut,
+    responses={
+        **API_ERROR_RESPONSES,
+        404: PROCUREMENT_NOT_FOUND_RESPONSE,
+    },
+)
 def get_procurement(
     record_id: str,
     repo: RepositoryDep,
@@ -121,6 +137,10 @@ def get_procurement(
     "/procurements",
     response_model=ProcurementOut,
     status_code=status.HTTP_201_CREATED,
+    responses={
+        **API_ERROR_RESPONSES,
+        409: PROCUREMENT_CONFLICT_RESPONSE,
+    },
 )
 def create_procurement(
     payload: ProcurementCreateIn,
