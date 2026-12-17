@@ -299,3 +299,33 @@ def test_api_source_validates_bounds_and_closes_owned_client() -> None:
         list(owned.iter_pages(per_page=0))
     with pytest.raises(ValueError):
         list(owned.iter_pages(max_pages=0))
+
+
+def test_rate_limiter_is_called_before_every_retry() -> None:
+    calls: list[httpx.Request] = []
+    rate_limit_calls: list[int] = []
+
+    handler = sequence_handler(
+        [
+            json_response({"error": "temporary"}, status_code=503),
+            json_response({"error": "temporary"}, status_code=503),
+            json_response({"items": [], "total": 0}, status_code=200),
+        ],
+        seen=calls,
+    )
+
+    def rate_limit() -> None:
+        rate_limit_calls.append(1)
+
+    with make_client(handler) as client:
+        response = get_with_retries(
+            client,
+            "/tenders",
+            FAST_POLICY,
+            sleep=RecordedSleep(),
+            rate_limit=rate_limit,
+        )
+
+    assert response.status_code == 200
+    assert len(calls) == 3
+    assert len(rate_limit_calls) == 3
