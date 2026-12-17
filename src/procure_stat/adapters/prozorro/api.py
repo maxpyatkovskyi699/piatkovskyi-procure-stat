@@ -7,6 +7,7 @@ from urllib.parse import urljoin
 import httpx
 
 from procure_stat.adapters.prozorro.http_client import RetryPolicy, get_with_retries
+from procure_stat.adapters.prozorro.rate_limit import RequestRateLimiter
 from procure_stat.domain.exceptions import SourceError
 
 DEFAULT_MAX_PAGES = 100
@@ -25,6 +26,7 @@ class ApiSource:
         timeout: float = 10.0,
         retry_policy: RetryPolicy | None = None,
         per_page: int = 100,
+        requests_per_second: float = 5.0,
     ) -> None:
         """Initializes the API source client, pagination settings, and retry policy."""
         if per_page < 1:
@@ -35,6 +37,7 @@ class ApiSource:
         self._timeout: float = timeout
         self._retry_policy: RetryPolicy = retry_policy or RetryPolicy()
         self._per_page: int = per_page
+        self._rate_limiter = RequestRateLimiter(requests_per_second)
         self._client: httpx.Client | None = client
         self._owns_client: bool = client is None
 
@@ -81,6 +84,7 @@ class ApiSource:
             url=url,
             policy=self._retry_policy,
             params=params,
+            rate_limit=self._rate_limiter.wait,
         )
 
         try:

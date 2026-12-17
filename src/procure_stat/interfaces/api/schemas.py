@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from procure_stat.domain.read_models import ProcurementRecord
@@ -9,6 +11,29 @@ from procure_stat.domain.text import normalize_title
 def _clean_spaces(value: str) -> str:
     """Removes leading, trailing, and redundant internal whitespace."""
     return " ".join(value.strip().split())
+
+
+class ProblemDetails(BaseModel):
+    """Standardized API error response based on RFC 9457."""
+
+    type: str = Field(
+        description="Stable identifier of the error category.",
+    )
+    title: str = Field(
+        description="Short human-readable summary of the error.",
+    )
+    status: int = Field(
+        ge=400,
+        le=599,
+        description="HTTP status code.",
+    )
+    detail: str = Field(
+        description="Human-readable explanation specific to this occurrence.",
+    )
+    errors: list[dict[str, Any]] | None = Field(
+        default=None,
+        description="Additional validation error details.",
+    )
 
 
 class ProcurementOut(BaseModel):

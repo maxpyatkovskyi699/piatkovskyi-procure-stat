@@ -79,12 +79,15 @@ def get_with_retries(
     policy: RetryPolicy,
     params: Mapping[str, str | int] | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    rate_limit: Callable[[], None] | None = None,
 ) -> httpx.Response:
     """Performs a GET request with retries for network failures and retryable HTTP status codes."""
     last_error: Exception | None = None
 
     for attempt in range(1, policy.attempts + 1):
         try:
+            if rate_limit is not None:
+                rate_limit()
             response = client.get(url, params=params)
         except httpx.TransportError as exc:
             last_error = exc

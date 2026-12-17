@@ -27,6 +27,7 @@ dev = [
     "import-linter",
     "pytest-cov",
     "mypy",
+    "vulture"
 ]
 
 [project.scripts]
@@ -107,3 +108,8 @@ exclude_lines = [
 ]
 
 fail_under = 70
+
+[tool.vulture]
+paths = ["src", "tests", "scripts", "migrations"]
+min_confidence = 80
+ignore_names = ["size"]

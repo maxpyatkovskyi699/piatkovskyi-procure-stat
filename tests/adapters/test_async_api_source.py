@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from procure_stat.adapters.prozorro.async_api import AsyncApiSource
+from procure_stat.adapters.prozorro.async_client import aget_with_retries
 from procure_stat.adapters.prozorro.http_client import RetryPolicy
 from procure_stat.domain.exceptions import SourceError
 
@@ -220,3 +221,365 @@ def test_waiting_does_not_block_the_event_loop(monkeypatch: pytest.MonkeyPatch) 
         return events
 
     assert asyncio.run(go()) == ["concurrent task", "request"]
+
+
+def test_async_rate_limiter_is_called_before_every_retry() -> None:
+    async def run() -> None:
+        statuses = [503, 503, 200]
+        requests: list[httpx.Request] = []
+        rate_limit_calls: list[int] = []
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            requests.append(request)
+            status = statuses.pop(0)
+            return httpx.Response(
+                status,
+                json={"items": [], "total": 0},
+            )
+
+        async def rate_limit() -> None:
+            rate_limit_calls.append(1)
+
+        async def fake_sleep(_delay: float) -> None:
+            await asyncio.sleep(0)
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler),
+            base_url="http://fake.local",
+        ) as client:
+            response = await aget_with_retries(
+                client,
+                "/tenders",
+                RetryPolicy(attempts=3, backoff_base=0.01, jitter=0.0),
+                sleep=fake_sleep,
+                rate_limit=rate_limit,
+            )
+
+        assert response.status_code == 200
+        assert len(requests) == 3
+        assert len(rate_limit_calls) == 3
+
+    asyncio.run(run())
+
+
+def test_async_transport_error_is_retried() -> None:
+    async def run() -> None:
+        requests = 0
+        delays: list[float] = []
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal requests
+            requests += 1
+
+            if requests == 1:
+                raise httpx.ConnectError("Connection failed", request=request)
+
+            return httpx.Response(200, json={"items": []})
+
+        async def fake_sleep(delay: float) -> None:
+            delays.append(delay)
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler),
+            base_url="http://fake.local",
+        ) as client:
+            response = await aget_with_retries(
+                client,
+                "/tenders",
+                RetryPolicy(attempts=2, backoff_base=0.1, jitter=0.0),
+                sleep=fake_sleep,
+            )
+
+        assert response.status_code == 200
+        assert requests == 2
+        assert delays == [0.1]
+
+    asyncio.run(run())
+
+
+def test_async_transport_error_exhausts_retries() -> None:
+    async def run() -> None:
+        requests = 0
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal requests
+            requests += 1
+            raise httpx.ConnectError("Connection failed", request=request)
+
+        async def fake_sleep(_delay: float) -> None:
+            pass
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler),
+            base_url="http://fake.local",
+        ) as client:
+            with pytest.raises(SourceError, match="exhausted 3 attempts"):
+                await aget_with_retries(
+                    client,
+                    "/tenders",
+                    RetryPolicy(attempts=3),
+                    sleep=fake_sleep,
+                )
+
+        assert requests == 3
+
+    asyncio.run(run())
+
+
+def test_async_retryable_status_exhausts_retries() -> None:
+    async def run() -> None:
+        requests = 0
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal requests
+            requests += 1
+            return httpx.Response(503)
+
+        async def fake_sleep(_delay: float) -> None:
+            pass
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler),
+            base_url="http://fake.local",
+        ) as client:
+            with pytest.raises(SourceError, match="exhausted 2 attempts"):
+                await aget_with_retries(
+                    client,
+                    "/tenders",
+                    RetryPolicy(attempts=2),
+                    sleep=fake_sleep,
+                )
+
+        assert requests == 2
+
+    asyncio.run(run())
+
+
+def test_async_non_retryable_status_fails_immediately() -> None:
+    async def run() -> None:
+        requests = 0
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal requests
+            requests += 1
+            return httpx.Response(400)
+
+        async def fake_sleep(_delay: float) -> None:
+            pytest.fail("Sleep must not be called for HTTP 400")
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler),
+            base_url="http://fake.local",
+        ) as client:
+            with pytest.raises(SourceError, match="HTTP 400"):
+                await aget_with_retries(
+                    client,
+                    "/tenders",
+                    RetryPolicy(attempts=4),
+                    sleep=fake_sleep,
+                )
+
+        assert requests == 1
+
+    asyncio.run(run())
+
+
+def test_async_retry_after_header_is_respected() -> None:
+    async def run() -> None:
+        requests = 0
+        delays: list[float] = []
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal requests
+            requests += 1
+
+            if requests == 1:
+                return httpx.Response(429, headers={"Retry-After": "3"})
+
+            return httpx.Response(200)
+
+        async def fake_sleep(delay: float) -> None:
+            delays.append(delay)
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler),
+            base_url="http://fake.local",
+        ) as client:
+            response = await aget_with_retries(
+                client,
+                "/tenders",
+                RetryPolicy(attempts=2, backoff_base=0.1, jitter=0.0),
+                sleep=fake_sleep,
+            )
+
+        assert response.status_code == 200
+        assert delays == [3.0]
+        assert requests == 2
+
+    asyncio.run(run())
+
+
+def test_async_request_params_are_preserved_on_retry() -> None:
+    async def run() -> None:
+        received_params: list[dict[str, str]] = []
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            received_params.append(dict(request.url.params))
+
+            if len(received_params) == 1:
+                return httpx.Response(503)
+
+            return httpx.Response(200)
+
+        async def fake_sleep(_delay: float) -> None:
+            pass
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler),
+            base_url="http://fake.local",
+        ) as client:
+            await aget_with_retries(
+                client,
+                "/tenders",
+                RetryPolicy(attempts=2),
+                params={"page": 2, "per_page": 100},
+                sleep=fake_sleep,
+            )
+
+        assert received_params == [
+            {"page": "2", "per_page": "100"},
+            {"page": "2", "per_page": "100"},
+        ]
+
+    asyncio.run(run())
+
+
+def test_list_response_without_pagination_is_supported(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    records = _make_records(2)
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=records)
+
+    transport = httpx.MockTransport(handler)
+    original_init = httpx.AsyncClient.__init__
+
+    def patched_init(self: httpx.AsyncClient, *args: Any, **kwargs: Any) -> None:
+        kwargs["transport"] = transport
+        original_init(self, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "__init__", patched_init)
+
+    items = asyncio.run(AsyncApiSource("http://fake.local", per_page=10).fetch_all())
+
+    assert items == records
+
+
+def test_full_list_response_without_total_raises_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    records = _make_records(10)
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=records)
+
+    transport = httpx.MockTransport(handler)
+    original_init = httpx.AsyncClient.__init__
+
+    def patched_init(self: httpx.AsyncClient, *args: Any, **kwargs: Any) -> None:
+        kwargs["transport"] = transport
+        original_init(self, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "__init__", patched_init)
+
+    with pytest.raises(SourceError, match="impossible to determine"):
+        asyncio.run(AsyncApiSource("http://fake.local", per_page=10).fetch_all())
+
+
+@pytest.mark.parametrize("total", [0, -1])
+def test_non_positive_total_returns_empty_result(
+    monkeypatch: pytest.MonkeyPatch,
+    total: int,
+) -> None:
+    recorder = Recorder(total=total)
+    _install_mock(monkeypatch, recorder)
+
+    items = asyncio.run(AsyncApiSource("http://fake.local").fetch_all())
+
+    assert items == []
+    assert recorder.requested_pages == [1]
+
+
+def test_missing_items_field_returns_empty_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"total": 0})
+
+    transport = httpx.MockTransport(handler)
+    original_init = httpx.AsyncClient.__init__
+
+    def patched_init(self: httpx.AsyncClient, *args: Any, **kwargs: Any) -> None:
+        kwargs["transport"] = transport
+        original_init(self, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "__init__", patched_init)
+
+    items = asyncio.run(AsyncApiSource("http://fake.local").fetch_all())
+
+    assert items == []
+
+
+def test_max_pages_limit_is_respected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import procure_stat.adapters.prozorro.async_api as async_api_module
+
+    monkeypatch.setattr(async_api_module, "MAX_PAGES", 2)
+
+    recorder = Recorder(total=500, page_size=100)
+    _install_mock(monkeypatch, recorder)
+
+    items = asyncio.run(
+        AsyncApiSource(
+            "http://fake.local",
+            per_page=100,
+            concurrency=2,
+        ).fetch_all()
+    )
+
+    assert len(items) == 200
+    assert sorted(recorder.requested_pages) == [1, 2]
+
+
+def test_read_returns_synchronous_iterator(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorder = Recorder(total=5, page_size=100)
+    _install_mock(monkeypatch, recorder)
+
+    source = AsyncApiSource("http://fake.local")
+
+    items = list(source.read())
+
+    assert items == _make_records(5)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"per_page": 0}, "per_page has to be >= 1"),
+        ({"concurrency": 0}, "concurrency has to be >= 1"),
+        (
+            {"requests_per_second": 0},
+            "requests_per_second has to be > 0",
+        ),
+    ],
+)
+def test_invalid_constructor_arguments(
+    kwargs: dict[str, Any],
+    message: str,
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        AsyncApiSource("http://fake.local", **kwargs)

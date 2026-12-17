@@ -10,6 +10,7 @@ from procure_stat.domain.exceptions import SourceError
 from .http_client import RETRYABLE_STATUS, RetryPolicy, retry_after
 
 Sleeper = Callable[[float], Awaitable[None]]
+RateLimiter = Callable[[], Awaitable[None]]
 
 
 async def aget_with_retries(
@@ -18,12 +19,15 @@ async def aget_with_retries(
     policy: RetryPolicy,
     params: Mapping[str, str | int] | None = None,
     sleep: Sleeper = asyncio.sleep,
+    rate_limit: RateLimiter | None = None,
 ) -> httpx.Response:
     """Performs an asynchronous GET request with retries for network failures and retryable HTTP status codes."""
     last_error: Exception | None = None
 
     for attempt in range(1, policy.attempts + 1):
         try:
+            if rate_limit is not None:
+                await rate_limit()
             response = await client.get(url, params=params)
         except httpx.TransportError as exc:
             last_error = exc
@@ -34,7 +38,7 @@ async def aget_with_retries(
 
         if response.status_code not in RETRYABLE_STATUS:
             if response.is_error:
-                raise SourceError(f"{url} -> HTTe {response.status_code}")
+                raise SourceError(f"{url} -> HTTP {response.status_code}")
             return response
 
         if attempt == policy.attempts:

@@ -11,6 +11,7 @@ import httpx
 from ...domain.exceptions import SourceError
 from .async_client import Sleeper, aget_with_retries
 from .http_client import RetryPolicy
+from .rate_limit import AsyncRequestRateLimiter
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,7 @@ class AsyncApiSource:
         timeout: float = 10.0,
         headers: dict[str, str] | None = None,
         sleep: Sleeper | None = None,
+        requests_per_second: float = 5.0,
     ) -> None:
         """Initializes the asynchronous source, pagination and concurrency limits, timeout, and retry policy."""
         if per_page < 1:
@@ -48,19 +50,38 @@ class AsyncApiSource:
         self._timeout = timeout
         self._headers = headers or {}
         self._sleep = sleep
+        self._requests_per_second = requests_per_second
+
+        if requests_per_second <= 0:
+            raise ValueError("requests_per_second has to be > 0")
 
     async def _fetch_page(
-        self, client: httpx.AsyncClient, page: int
+        self,
+        client: httpx.AsyncClient,
+        page: int,
+        rate_limiter: AsyncRequestRateLimiter,
     ) -> tuple[list[dict[str, Any]], int]:
         """Fetches a single page and returns a tuple of (items, total)."""
         url = f"{self._base_url}/tenders"
         params = {"page": page, "per_page": self._per_page}
+
         if self._sleep is not None:
             response = await aget_with_retries(
-                client, url, self._policy, params=params, sleep=self._sleep
+                client,
+                url,
+                self._policy,
+                params=params,
+                sleep=self._sleep,
+                rate_limit=rate_limiter.wait,
             )
         else:
-            response = await aget_with_retries(client, url, self._policy, params=params)
+            response = await aget_with_retries(
+                client,
+                url,
+                self._policy,
+                params=params,
+                rate_limit=rate_limiter.wait,
+            )
 
         payload = response.json()
 
@@ -82,8 +103,10 @@ class AsyncApiSource:
 
     async def fetch_all(self) -> list[dict[str, Any]]:
         """Collects all records from the API while preserving page order."""
+        rate_limiter = AsyncRequestRateLimiter(self._requests_per_second)
+
         async with httpx.AsyncClient(timeout=self._timeout, headers=self._headers) as client:
-            first_items, total = await self._fetch_page(client, 1)
+            first_items, total = await self._fetch_page(client, 1, rate_limiter)
             if total <= 0 or not first_items:
                 return list(first_items)
 
@@ -97,7 +120,7 @@ class AsyncApiSource:
 
             async def one(number: int) -> list[dict[str, Any]]:
                 async with semaphore:
-                    page_items, _ = await self._fetch_page(client, number)
+                    page_items, _ = await self._fetch_page(client, number, rate_limiter)
                     return page_items
 
             rest = await asyncio.gather(*(one(n) for n in range(2, pages + 1)))

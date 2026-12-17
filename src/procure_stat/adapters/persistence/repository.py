@@ -198,12 +198,12 @@ class SqlProcurementRepository:
 
         return [row.to_domain() for row in rows]
 
-    def add_many(self, procurements: Iterable[Procurement]) -> int:
+    def add_many(self, records: Iterable[Procurement]) -> int:
         """Writes records in batches; repeated execution does not create duplicates (using merge)."""
         written = 0
         batch: list[dict[str, Any]] = []
 
-        for procurement in procurements:
+        for procurement in records:
             batch.append(_to_row(procurement))
 
             if len(batch) >= self._batch_size:
@@ -215,12 +215,12 @@ class SqlProcurementRepository:
 
         return written
 
-    def add_many_fast(self, procurements: Iterable[Procurement]) -> int:
+    def add_many_fast(self, records: Iterable[Procurement]) -> int:
         """Fast bulk batch insertion without individual SELECT queries (approximately 20 times faster)."""
         written = 0
         batch: list[dict[str, Any]] = []
 
-        for procurement in procurements:
+        for procurement in records:
             batch.append(_to_row(procurement))
 
             if len(batch) >= self._batch_size:

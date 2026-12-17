@@ -29,7 +29,8 @@ class Settings(BaseSettings):
 
     # Prozorro API Settings
     prozorro_api_base_url: HttpUrl = HttpUrl("https://public-api.prozorro.gov.ua/api/2.5")
-    prozorro_timeout: int = 30
+    prozorro_timeout: float = Field(default=30.0, gt=0)
+    prozorro_requests_per_second: float = Field(default=5.0, gt=0)
     prozorro_sync_max_pages: int = Field(default=1, ge=1)
 
     @model_validator(mode="after")

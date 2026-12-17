@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -33,6 +34,16 @@ class ProcurementRow(Base):
     company: Mapped[str] = mapped_column(String, nullable=False)
     amount: Mapped[float | None] = mapped_column(Float, nullable=True)
     category: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    __table_args__ = (
+        Index("ix_procurements_company", "company"),
+        Index("ix_procurements_category", "category"),
+        Index(
+            "ix_procurements_amount_id",
+            amount.desc(),
+            id.asc(),
+        ),
+    )
 
     @classmethod
     def from_domain(cls, item: Procurement) -> ProcurementRow:

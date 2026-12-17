@@ -23,3 +23,12 @@ repos:
             "pwdlib[argon2]>=0.2.1",
           ]
         args: [--strict]
+
+  - repo: local
+    hooks:
+      - id: vulture
+        name: vulture
+        entry: vulture src tests scripts migrations --min-confidence 80
+        language: system
+        types: [python]
+        pass_filenames: false
