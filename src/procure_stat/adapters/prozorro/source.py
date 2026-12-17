@@ -9,6 +9,7 @@ from urllib.parse import urljoin
 import httpx
 
 from procure_stat.adapters.prozorro.http_client import RetryPolicy, get_with_retries
+from procure_stat.adapters.prozorro.rate_limit import RequestRateLimiter
 from procure_stat.domain.exceptions import SourceError
 
 
@@ -26,6 +27,7 @@ class ProzorroSource:
         timeout: float = 30.0,
         retry_policy: RetryPolicy | None = None,
         max_pages: int = 1,
+        requests_per_second: float = 5.0,
     ) -> None:
         if max_pages < 1:
             raise ValueError("max_pages has to be >= 1")
@@ -33,6 +35,7 @@ class ProzorroSource:
         self._base_url = base_url.rstrip("/") + "/"
         self._retry_policy = retry_policy or RetryPolicy()
         self._max_pages = max_pages
+        self._rate_limiter = RequestRateLimiter(requests_per_second)
         self._owns_client = client is None
 
         headers = {}
@@ -50,6 +53,7 @@ class ProzorroSource:
             self._client,
             url,
             self._retry_policy,
+            rate_limit=self._rate_limiter.wait,
         )
 
         try:
