@@ -4,14 +4,14 @@ Start the server in a separate terminal window:
     python scripts/fake_api.py --port 8099
 
 Routes:
-    /tenders?page=1&per_page=100  — standard paginated response (250 records by default)
-    /flaky                        — returns 500, 500, then 200 (repeats cyclically)
-    /throttled                    — returns 429 with the Retry-After: 1 header, then 200 (repeats cyclically)
-    /missing                      — always returns 404
-    /slow                         — responds with a delay (5 seconds by default)
-    /broken                       — returns 200 with a body that is not valid JSON
-    /stats                        — returns the number of requests and connections received by the server
-    /reset                        — reset counters without restarting the server
+    /tenders?page=1&per_page=100  - standard paginated response (250 records by default)
+    /flaky                        - returns 500, 500, then 200 (repeats cyclically)
+    /throttled                    - returns 429 with the Retry-After: 1 header, then 200 (repeats cyclically)
+    /missing                      - always returns 404
+    /slow                         - responds with a delay (5 seconds by default)
+    /broken                       - returns 200 with a body that is not valid JSON
+    /stats                        - returns the number of requests and connections received by the server
+    /reset                        - reset counters without restarting the server
 """
 
 from __future__ import annotations
