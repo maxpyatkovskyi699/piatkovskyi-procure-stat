@@ -86,22 +86,37 @@ def _build_api_source(
     base_url: str,
     token: str | None,
     clients_to_close: list[httpx.Client],
+    settings: Settings,
 ) -> Source:
     """Selects the API source type based on the --async-api flag."""
     if args.concurrency < 1:
         raise SourceError("--concurrency must be greater than or equal to 1")
 
+    headers = {"Authorization": f"Bearer {token}"} if token else None
+
     if args.async_api:
-        headers = {"Authorization": f"Bearer {token}"} if token else None
         return AsyncApiSource(
             base_url,
             concurrency=args.concurrency,
             headers=headers,
+            timeout=settings.prozorro_timeout,
+            requests_per_second=settings.prozorro_requests_per_second,
         )
 
-    client = make_client(base_url, token)
+    client = make_client(
+        base_url,
+        token,
+        timeout=settings.prozorro_timeout,
+    )
     clients_to_close.append(client)
-    return ApiSource(base_url, name="api", client=client)
+
+    return ApiSource(
+        base_url,
+        name="api",
+        client=client,
+        timeout=settings.prozorro_timeout,
+        requests_per_second=settings.prozorro_requests_per_second,
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -167,8 +182,8 @@ def main(argv: list[str] | None = None) -> None:
     try:
         sources = [build_source(path) for path in args.paths]
 
-        base_url = args.api_url or getattr(settings, "api_base_url", None)
-        api_token = getattr(settings, "api_token", None)
+        base_url = args.api_url
+        api_token = settings.api_token
 
         if base_url:
             logger.info(
@@ -176,7 +191,7 @@ def main(argv: list[str] | None = None) -> None:
                 base_url,
                 mask_secret(api_token),
             )
-            sources.append(_build_api_source(args, base_url, api_token, clients_to_close))
+            sources.append(_build_api_source(args, base_url, api_token, clients_to_close, settings))
 
         if not sources:
             raise SourceError("No data source specified: provide an input file or --api-url")
