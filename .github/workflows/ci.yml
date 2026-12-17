@@ -31,6 +31,9 @@ jobs:
       - name: Check types with Mypy
         run: mypy src tests
 
+      - name: Check unused code with Vulture
+        run: vulture src tests scripts migrations --min-confidence 80
+
       - name: Architecture contracts (Import linter)
         run: lint-imports
 
