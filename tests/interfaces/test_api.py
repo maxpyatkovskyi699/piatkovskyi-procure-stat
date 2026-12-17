@@ -12,7 +12,7 @@ from procure_stat.interfaces.api.deps import get_repository
 
 def _find_error_loc(payload: dict[str, Any], field_name: str) -> list[Any] | None:
     """Returns the loc value for a 422 error associated with the specified field or parameter."""
-    for err in payload.get("detail", []):
+    for err in payload.get("errors", []):
         loc = err.get("loc", [])
         if field_name in loc:
             return list(loc)
@@ -257,6 +257,31 @@ def test_storage_failure_returns_503() -> None:
             assert response.status_code == 503
     finally:
         app.dependency_overrides.clear()
+
+
+def test_unexpected_error_returns_500_without_traceback() -> None:
+    class BrokenRepo:
+        def count(self) -> int:
+            raise RuntimeError("Sensitive internal details")
+
+    app.dependency_overrides[get_repository] = lambda: BrokenRepo()
+    try:
+        with TestClient(app, raise_server_exceptions=False) as broken_client:
+            response = broken_client.get("/health")
+
+            assert response.status_code == 500
+            assert response.headers["content-type"].startswith("application/problem+json")
+
+            payload = response.json()
+            assert payload["type"] == "urn:procure-stat:error:internal-error"
+            assert payload["title"] == "Internal server error"
+            assert payload["status"] == 500
+            assert payload["detail"] == "Internal server error"
+
+            assert "traceback" not in response.text.lower()
+            assert "Sensitive internal details" not in response.text
+    finally:
+        app.dependency_overrides.pop(get_repository, None)
 
 
 def test_data_survives_between_requests(real_client: TestClient) -> None:
