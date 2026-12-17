@@ -91,7 +91,7 @@ class AsyncApiSource:
             if len(payload) >= self._per_page:
                 raise SourceError(
                     f"{url}: the list-format response contains {len(payload)} items (>= per_page={self._per_page}) "
-                    "but lacks a 'total' field — impossible to determine the number of pages"
+                    "but lacks a 'total' field - impossible to determine the number of pages"
                 )
             return payload, len(payload)
 

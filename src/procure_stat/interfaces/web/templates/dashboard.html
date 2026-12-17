@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %} {% block title %}Dashboard | ProcureStat{% endblock %} {% block content %}
+{% extends "base.html" %} {% block title %}Dashboard | ProcureStat{% endblock %} {% block content %}
 
 <section class="page-heading">
   <div>
@@ -73,7 +73,7 @@
             <td>{{ item.company }}</td>
             <td>{{ item.category or "Uncategorized" }}</td>
             <td class="text-right amount-cell">
-              {% if item.amount is not none %} {{ "{:,.2f}".format(item.amount) }} {% else %} — {% endif %}
+              {% if item.amount is not none %} {{ "{:,.2f}".format(item.amount) }} {% else %} - {% endif %}
             </td>
           </tr>
           {% else %}

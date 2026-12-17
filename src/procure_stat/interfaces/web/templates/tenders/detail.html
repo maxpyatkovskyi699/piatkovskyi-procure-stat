@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}{{ item.title }} | ProcureStat{% endblock %}
 
@@ -82,7 +82,7 @@
 
         <div class="detail-item">
             <span class="summary-label">Company</span>
-            <strong>{{ item.company or "—" }}</strong>
+            <strong>{{ item.company or "-" }}</strong>
         </div>
 
         <div class="detail-item">
@@ -96,7 +96,7 @@
                 {% if item.amount is not none %}
                     {{ "{:,.2f}".format(item.amount) }}
                 {% else %}
-                    —
+                    -
                 {% endif %}
             </strong>
         </div>

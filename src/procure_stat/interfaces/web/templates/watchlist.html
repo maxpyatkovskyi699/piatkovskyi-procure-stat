@@ -50,14 +50,14 @@
                                 </a>
                             </td>
 
-                            <td>{{ item.company or "—" }}</td>
+                            <td>{{ item.company or "-" }}</td>
                             <td>{{ item.category or "Uncategorized" }}</td>
 
                             <td class="text-right amount-cell">
                                 {% if item.amount is not none %}
                                     {{ "{:,.2f}".format(item.amount) }}
                                 {% else %}
-                                    —
+                                    -
                                 {% endif %}
                             </td>
 

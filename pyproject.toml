@@ -27,7 +27,8 @@ dev = [
     "import-linter",
     "pytest-cov",
     "mypy",
-    "vulture"
+    "vulture",
+    "pytest-playwright"
 ]
 
 [project.scripts]
