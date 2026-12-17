@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}Tenders | ProcureStat{% endblock %}
 
@@ -152,7 +152,7 @@
                             </a>
                         </td>
 
-                        <td>{{ item.company or "—" }}</td>
+                        <td>{{ item.company or "-" }}</td>
 
                         <td>{{ item.category or "Uncategorized" }}</td>
 
@@ -160,7 +160,7 @@
                             {% if item.amount is not none %}
                                 {{ "{:,.2f}".format(item.amount) }}
                             {% else %}
-                                —
+                                -
                             {% endif %}
                         </td>
 

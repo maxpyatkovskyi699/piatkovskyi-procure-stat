@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}User Management | ProcureStat{% endblock %}
 
@@ -87,7 +87,7 @@
                         {% if user.created_at %}
                             {{ user.created_at.strftime("%d.%m.%Y %H:%M") }}
                         {% else %}
-                            —
+                            -
                         {% endif %}
                     </td>
                 </tr>

@@ -10,7 +10,7 @@ from procure_stat.adapters.persistence.models import Base
 
 @pytest.fixture
 def session(tmp_path: Path) -> Iterator[Session]:
-    """An empty database for a single test—located in a temporary directory, not in the project."""
+    """An empty database for a single test-located in a temporary directory, not in the project."""
     db_file = tmp_path / "test.db"
     engine = make_engine(db_file)
     Base.metadata.create_all(engine)
