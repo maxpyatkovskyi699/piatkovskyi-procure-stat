@@ -27,7 +27,7 @@ jobs:
           pip install -e ".[dev]"
 
       - name: Install Playwright Chromium
-        run: python -m playwright install --with-deps chromium
+        run: python -m playwright install --with-deps --only-shell chromium
 
       - name: Run E2E tests
         run: pytest tests/e2e -v -o addopts=""
