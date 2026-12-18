@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from procure_stat.adapters.persistence.models import ProcurementRow, WatchlistRow
@@ -18,16 +18,23 @@ class SqlWatchlistRepository:
 
     def add(self, user_id: str, procurement_id: str) -> bool:
         """Adds a procurement without creating duplicates."""
-        statement = (
-            sqlite_insert(WatchlistRow)
-            .values(user_id=user_id, procurement_id=procurement_id)
-            .on_conflict_do_nothing(
-                index_elements=["user_id", "procurement_id"],
+        if self.contains(user_id, procurement_id):
+            return False
+
+        self.session.add(
+            WatchlistRow(
+                user_id=user_id,
+                procurement_id=procurement_id,
             )
-            .returning(WatchlistRow.id)
         )
 
-        return self.session.scalar(statement) is not None
+        try:
+            self.session.flush()
+        except IntegrityError:
+            self.session.rollback()
+            return False
+
+        return True
 
     def remove(self, user_id: str, procurement_id: str) -> bool:
         """Removes a procurement from a user's watchlist."""
