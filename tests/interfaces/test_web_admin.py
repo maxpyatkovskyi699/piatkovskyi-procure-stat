@@ -154,8 +154,8 @@ def test_regular_user_cannot_access_admin_pages(
     dashboard = user_client.get("/admin")
     users = user_client.get("/admin/users")
 
-    assert dashboard.status_code == 403
-    assert users.status_code == 403
+    assert dashboard.status_code == 404
+    assert users.status_code == 404
 
 
 def test_admin_can_access_dashboard(
@@ -309,7 +309,7 @@ def test_guest_cannot_access_sync_page(guest_client: TestClient) -> None:
 
 def test_regular_user_cannot_access_sync_page(user_client: TestClient) -> None:
     response = user_client.get("/admin/sync")
-    assert response.status_code == 403
+    assert response.status_code == 404
 
 
 def test_admin_can_access_sync_page(admin_client: TestClient) -> None:

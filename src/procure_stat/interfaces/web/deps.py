@@ -49,9 +49,6 @@ def require_admin(
 ) -> UserRecord:
     """Requires the authenticated user to have the admin role."""
     if user.role != "admin":
-        raise HTTPException(
-            status_code=403,
-            detail="Administrator access required.",
-        )
+        raise HTTPException(status_code=404, detail="Not Found")
 
     return user
