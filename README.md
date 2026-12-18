@@ -98,7 +98,7 @@ procure-stat data/large.jsonl --db data/procure_stat.db
 
 ### Docker
 
-Потрібні Docker та Docker Compose.
+Потрібні Docker та Docker Compose v2.
 
 Створіть `.env` з `.env.example`, згенеруйте секретний ключ та встановіть `SESSION_SECRET_KEY`. Для локального HTTP задайте `SESSION_HTTPS_ONLY=false`.
 
@@ -241,7 +241,7 @@ procure-stat data/large.jsonl --db data/procure_stat.db
 
 ### Docker
 
-Requirements: Docker and Docker Compose.
+Requirements: Docker and Docker Compose v2.
 
 Create `.env` from `.env.example`, generate a secret key, and set `SESSION_SECRET_KEY`. Set `SESSION_HTTPS_ONLY=false` for local HTTP.
 
