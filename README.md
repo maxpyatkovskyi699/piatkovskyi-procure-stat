@@ -16,7 +16,7 @@ _An analytical system for monitoring public procurement in Ukraine._
 
 ### Про проєкт
 
-**ProcureStat** — веборієнтована інформаційна система для збору, збереження, моніторингу та аналізу даних публічних закупівель України з відкритого API Prozorro та локальних файлів (`JSONL`, `CSV`). Поєднує вебінтерфейс, REST API та CLI-інструменти.
+**ProcureStat** - веборієнтована інформаційна система для збору, збереження, моніторингу та аналізу даних публічних закупівель України з відкритого API Prozorro та локальних файлів (`JSONL`, `CSV`). Поєднує вебінтерфейс, REST API та CLI-інструменти.
 
 ### Основні можливості
 
@@ -31,10 +31,10 @@ _An analytical system for monitoring public procurement in Ukraine._
 
 **Python 3.12+ · FastAPI · SQLAlchemy 2.0 · SQLite · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright**
 
-- `domain` — бізнес-моделі, правила та абстракції.
-- `services` — прикладна логіка та сценарії.
-- `adapters` — зовнішні API, файли та сховище.
-- `interfaces` — вебінтерфейс, REST API та точки входу.
+- `domain` - бізнес-моделі, правила та абстракції.
+- `services` - прикладна логіка та сценарії.
+- `adapters` - зовнішні API, файли та сховище.
+- `interfaces` - вебінтерфейс, REST API та точки входу.
 
 Документація: [docs/README.md](docs/README.md).
 
@@ -77,7 +77,7 @@ alembic upgrade head
 uvicorn procure_stat.app:app --reload
 ```
 
-Доступні адреси: `/` — вебінтерфейс, `/docs` — Swagger API, `/health` — перевірка працездатності.
+Доступні адреси: `/` - вебінтерфейс, `/docs` - Swagger API, `/health` - перевірка працездатності.
 
 CLI для локальних даних:
 
@@ -147,10 +147,10 @@ python -m pytest tests/e2e -v -o addopts=""
 
 **Python 3.12+ · FastAPI · SQLAlchemy 2.0 · SQLite · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright**
 
-- `domain` — business models, rules, and abstractions.
-- `services` — application logic and use cases.
-- `adapters` — external APIs, files, and persistence.
-- `interfaces` — Web UI, REST API, and entry points.
+- `domain` - business models, rules, and abstractions.
+- `services` - application logic and use cases.
+- `adapters` - external APIs, files, and persistence.
+- `interfaces` - Web UI, REST API, and entry points.
 
 Documentation: [docs/README.md](docs/README.md).
 
@@ -193,7 +193,7 @@ alembic upgrade head
 uvicorn procure_stat.app:app --reload
 ```
 
-Endpoints: `/` — Web UI, `/docs` — Swagger API, `/health` — health check.
+Endpoints: `/` - Web UI, `/docs` - Swagger API, `/health` - health check.
 
 CLI example:
 
@@ -248,4 +248,4 @@ Other `Makefile` targets: `make install`, `make test`, `make test-e2e`, `make mi
 
 ## Author
 
-**Максим Пятковський / Maksym Piatkovskyi** — [GitHub](https://github.com/maxpyatkovskyi699)
+**Максим Пятковський / Maksym Piatkovskyi** - [GitHub](https://github.com/maxpyatkovskyi699)

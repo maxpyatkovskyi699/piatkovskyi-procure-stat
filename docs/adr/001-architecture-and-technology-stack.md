@@ -17,10 +17,10 @@ The project uses the following architecture and technology stack.
 
 The application follows a layered architecture:
 
-- `domain` — core business models, rules, and exceptions.
-- `services` — application use cases and business workflows.
-- `adapters` — external integrations, persistence, and file operations.
-- `interfaces` — API and web presentation layers.
+- `domain` - core business models, rules, and exceptions.
+- `services` - application use cases and business workflows.
+- `adapters` - external integrations, persistence, and file operations.
+- `interfaces` - API and web presentation layers.
 
 Dependencies are directed inward. The domain layer does not depend on infrastructure or presentation layers.
 

@@ -35,8 +35,8 @@ Production deployments must use a strong session secret and enable HTTPS-only se
 
 The application distinguishes between two roles:
 
-- `user` — standard authenticated user.
-- `admin` — user with access to administrative functionality.
+- `user` - standard authenticated user.
+- `admin` - user with access to administrative functionality.
 
 Authorization checks are performed on protected operations and routes.
 
