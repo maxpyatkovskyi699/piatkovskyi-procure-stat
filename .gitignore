@@ -56,3 +56,6 @@ Thumbs.db
 # Temporary files
 *.log
 *.tmp
+
+# Local Docker clean-volume test
+compose.clean-test.yaml

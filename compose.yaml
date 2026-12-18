@@ -1,0 +1,48 @@
+﻿services:
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: procure-stat:latest
+    environment:
+      ENVIRONMENT: production
+      SESSION_SECRET_KEY: ${SESSION_SECRET_KEY:?SESSION_SECRET_KEY must be set}
+      DB_PATH: /app/data/procure_stat.db
+    volumes:
+      - procure-stat-data:/app/data
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: procure-stat:latest
+    container_name: procure-stat-app
+    ports:
+      - "8000:8000"
+    environment:
+      ENVIRONMENT: production
+      SESSION_SECRET_KEY: ${SESSION_SECRET_KEY:?SESSION_SECRET_KEY must be set}
+      SESSION_HTTPS_ONLY: ${SESSION_HTTPS_ONLY:-true}
+      DB_PATH: /app/data/procure_stat.db
+    volumes:
+      - procure-stat-data:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  procure-stat-data:
+    name: procure-stat-data

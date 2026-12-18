@@ -114,3 +114,10 @@ fail_under = 70
 paths = ["src", "tests", "scripts", "migrations"]
 min_confidence = 80
 ignore_names = ["size"]
+
+[tool.setuptools.package-data]
+procure_stat = [
+    "interfaces/web/templates/*.html",
+    "interfaces/web/templates/**/*.html",
+    "interfaces/web/static/**/*",
+]

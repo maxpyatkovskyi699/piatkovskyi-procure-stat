@@ -1,14 +1,16 @@
-name: CI
+﻿name: CI
 
 on:
   push:
-    branches: [main, master, "feature/*"]
+    branches: [main, master, "feature/*", "feat/*", "chore/*"]
   pull_request:
     branches: [main, master]
 
 jobs:
   test:
+    name: Code Quality and Tests
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -17,16 +19,18 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: "pip" # Automatic caching of pip packages
+          cache: pip
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e .[dev]
-          pip install import-linter
+          python -m pip install -e ".[dev]"
 
-      - name: Check code with Ruff (Linting)
+      - name: Check code with Ruff
         run: ruff check .
+
+      - name: Check formatting with Ruff
+        run: ruff format --check .
 
       - name: Check types with Mypy
         run: mypy src tests
@@ -34,8 +38,28 @@ jobs:
       - name: Check unused code with Vulture
         run: vulture src tests scripts migrations --min-confidence 80
 
-      - name: Architecture contracts (Import linter)
+      - name: Check architecture contracts
         run: lint-imports
 
       - name: Run tests with Pytest
         run: pytest tests --ignore=tests/e2e
+
+  docker-build:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: procure-stat:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

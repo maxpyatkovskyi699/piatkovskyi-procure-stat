@@ -11,6 +11,7 @@ from procure_stat.config import Settings
 from procure_stat.interfaces.api.errors import register_exception_handlers
 from procure_stat.interfaces.api.routes import router as api_router
 from procure_stat.interfaces.web import router as web_router
+from procure_stat.request_id import RequestIdMiddleware
 
 API_DESCRIPTION = """
 REST API for the **ProcureStat** service, designed for viewing, searching, and creating procurement records.
@@ -41,6 +42,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         same_site="lax",
         https_only=app_settings.session_https_only,
     )
+
+    app.add_middleware(RequestIdMiddleware)
 
     register_exception_handlers(app)
 

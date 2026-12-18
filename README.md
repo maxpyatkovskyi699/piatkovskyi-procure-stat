@@ -1,4 +1,4 @@
-# ProcureStat — Public Procurement Monitoring System
+# ProcureStat - Public Procurement Monitoring System
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
@@ -16,130 +16,115 @@ _An analytical system for monitoring public procurement in Ukraine._
 
 ### Про проєкт
 
-**ProcureStat** — веборієнтована інформаційна система для збору, збереження, моніторингу та аналізу даних публічних закупівель України з відкритого API Prozorro та локальних файлів.
-
-Система поєднує вебінтерфейс, REST API та CLI-інструменти, забезпечуючи роботу із закупівлями, користувацькими обліковими записами й аналітичними даними.
+**ProcureStat** — веборієнтована інформаційна система для збору, збереження, моніторингу та аналізу даних публічних закупівель України з відкритого API Prozorro та локальних файлів (`JSONL`, `CSV`). Поєднує вебінтерфейс, REST API та CLI-інструменти.
 
 ### Основні можливості
 
-- **Збір даних:** синхронний та асинхронний клієнти Prozorro API, пагінація, таймаути, повторні запити та обмеження частоти звернень.
-- **Вебінтерфейс:** інформаційна панель, каталог закупівель, пошук, фільтрація, сортування та аналітика.
-- **Облікові записи:** реєстрація, авторизація, профілі користувачів і персональний список обраних закупівель.
-- **Адміністрування:** керування користувачами, ролями, активністю облікових записів і синхронізацією даних.
-- **REST API:** доступ до даних закупівель, статистики та перевірки працездатності системи.
-- **База даних:** SQLAlchemy, SQLite, Alembic, транзакції, індекси та резервне копіювання.
-- **Тестування:** модульні, інтеграційні та браузерні E2E-тести.
-- **Контроль якості:** автоматизовані перевірки Ruff, Mypy, Vulture, Import Linter і pytest у GitHub Actions.
+- **Збір даних:** синхронний та асинхронний клієнти Prozorro API, пагінація, повторні запити, rate limiting та імпорт файлів.
+- **Вебінтерфейс:** дашборд, каталог закупівель, пошук, фільтрація, сортування та аналітика.
+- **Облікові записи:** реєстрація, авторизація, профілі, обране, ролі та адміністрування.
+- **Зберігання даних:** SQLAlchemy, SQLite, Alembic, транзакції, індекси, резервне копіювання та відновлення.
+- **Спостережуваність:** структуровані JSON-логи, маскування чутливих даних та `X-Request-ID`.
+- **Якість:** юніт-, інтеграційні та E2E-тести, Ruff, Mypy, Vulture, Import Linter і GitHub Actions.
 
-### Технології та архітектура
+### Архітектура та стек
 
-**Python 3.12+ · FastAPI · SQLAlchemy 2.0 · SQLite · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright · Mypy · Ruff**
+**Python 3.12+ · FastAPI · SQLAlchemy 2.0 · SQLite · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright**
 
-Проєкт використовує багатошарову архітектуру:
+- `domain` — бізнес-моделі, правила та абстракції.
+- `services` — прикладна логіка та сценарії.
+- `adapters` — зовнішні API, файли та сховище.
+- `interfaces` — вебінтерфейс, REST API та точки входу.
 
-- `domain` — бізнес-моделі, правила та абстракції;
-- `services` — прикладна логіка й сценарії роботи;
-- `adapters` — інтеграція із зовнішніми API, файлами та базою даних;
-- `interfaces` — вебінтерфейс, REST API та взаємодія із системою.
+Документація: [docs/README.md](docs/README.md).
 
-Таке розділення забезпечує незалежність бізнес-логіки від інфраструктури та спрощує тестування й подальший розвиток системи.
+Архітектурні рішення: [ADR-001](docs/adr/001-architecture-and-technology-stack.md) · [ADR-002](docs/adr/002-database-and-persistence-strategy.md) · [ADR-003](docs/adr/003-prozorro-api-integration.md) · [ADR-004](docs/adr/004-authentication-and-authorization.md) · [ADR-005](docs/adr/005-testing-and-code-quality.md).
 
-### Встановлення
+### Швидкий старт
 
-Клонуйте репозиторій:
+Потрібні Python 3.12+ та Git.
 
 ```bash
 git clone https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat.git
 cd piatkovskyi-procure-stat
-```
-
-Створіть і активуйте віртуальне середовище:
-
-```bash
 python -m venv .venv
 
 # Windows PowerShell
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
 
-# Linux / macOS
+# Linux/macOS
 source .venv/bin/activate
-```
 
-Встановіть проєкт:
-
-```bash
-pip install -e .
-```
-
-Для запуску тестів та інструментів розробки встановіть додаткові залежності:
-
-```bash
 pip install -e ".[dev]"
+
+# Create .env
+# Windows: Copy-Item .env.example .env
+# Linux/macOS: cp .env.example .env
 ```
 
-Створіть файл конфігурації на основі шаблону:
+Згенеруйте секретний ключ:
 
 ```bash
-# Windows PowerShell
-Copy-Item .env.example .env
-
-# Linux / macOS
-cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Застосуйте міграції бази даних:
+Вставте його замість `change_me` у `SESSION_SECRET_KEY` файлу `.env`. Для локального HTTP залиште `SESSION_HTTPS_ONLY=false`.
+
+Запустіть міграції та застосунок:
 
 ```bash
 alembic upgrade head
-```
-
-### Запуск
-
-Запустіть вебзастосунок:
-
-```bash
 uvicorn procure_stat.app:app --reload
 ```
 
-Після запуску доступні:
+Доступні адреси: `/` — вебінтерфейс, `/docs` — Swagger API, `/health` — перевірка працездатності.
 
-- Вебзастосунок: http://127.0.0.1:8000/
-- Документація REST API: http://127.0.0.1:8000/docs
-- Перевірка працездатності: http://127.0.0.1:8000/health
-
-CLI для обробки локальних даних:
+CLI для локальних даних:
 
 ```bash
 procure-stat data/large.jsonl --db data/procure_stat.db
 ```
 
-### Тестування та перевірки якості
+### Docker
 
-Запуск основного набору тестів:
+Потрібні Docker та Docker Compose. Створіть `.env` з `.env.example`, згенеруйте секретний ключ за командою вище та встановіть `SESSION_SECRET_KEY`. Для локального HTTP задайте `SESSION_HTTPS_ONLY=false`.
 
 ```bash
-pytest tests --ignore=tests/e2e
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail 50 app
 ```
 
-Запуск браузерних E2E-тестів окремо:
+Міграції запускаються автоматично перед стартом вебзастосунку.
+
+Перевірка працездатності: `http://localhost:8000/health`. Вебінтерфейс: `http://localhost:8000`.
+
+Зупинка:
+
+```bash
+docker compose down
+```
+
+Дані зберігаються у volume `procure-stat-data`. Команда `docker compose down -v` видаляє volume разом із даними. Для production використовуйте HTTPS, `SESSION_HTTPS_ONLY=true` та зберігайте секрети поза репозиторієм.
+
+### Тестування та якість коду
+
+Повний набір перевірок:
+
+```bash
+make check
+```
+
+E2E-тести:
 
 ```bash
 python -m playwright install chromium
 python -m pytest tests/e2e -v -o addopts=""
 ```
 
-Статичний аналіз і перевірки архітектури:
+Основний CI виконує статичний аналіз, перевірки архітектури та стандартні тести. E2E-тести запускаються в окремому workflow.
 
-```bash
-ruff check .
-ruff format --check .
-mypy src tests
-vulture src tests scripts migrations --min-confidence 80
-lint-imports
-alembic check
-```
-
-Автоматизовані перевірки виконуються за допомогою GitHub Actions. Основний CI запускає статичний аналіз, перевірки архітектури та звичайний набір тестів. Браузерні E2E-тести запускаються в окремому workflow із встановленням Chromium.
+Інші команди `Makefile`: `make install`, `make test`, `make test-e2e`, `make migrate`, `make docker-build`, `make docker-up`, `make docker-down`.
 
 ---
 
@@ -147,130 +132,117 @@ alembic check
 
 ### About
 
-**ProcureStat** is a web-oriented information system for collecting, storing, monitoring, and analyzing Ukrainian public procurement data from the open Prozorro API and local files.
-
-The system combines a web interface, REST API, and CLI tools to support procurement data management, user accounts, and analytics.
+**ProcureStat** is a web-oriented information system for collecting, storing, monitoring, and analyzing Ukrainian public procurement data from the open Prozorro API and local files (`JSONL`, `CSV`). It combines a web interface, REST API, and CLI tools.
 
 ### Key Features
 
-- **Data ingestion:** Synchronous and asynchronous Prozorro API clients, pagination, timeouts, retries, and rate limiting.
+- **Data ingestion:** Synchronous and asynchronous Prozorro API clients, pagination, retries, rate limiting, and file import.
 - **Web interface:** Dashboard, procurement catalog, search, filtering, sorting, and analytics.
-- **User accounts:** Registration, authentication, user profiles, and personal procurement watchlists.
-- **Administration:** User and role management, account activation, and data synchronization.
-- **REST API:** Access to procurement data, statistics, and application health checks.
-- **Database:** SQLAlchemy, SQLite, Alembic migrations, transactions, indexes, and backups.
-- **Testing:** Unit, integration, and browser-based end-to-end tests.
-- **Code quality:** Automated Ruff, Mypy, Vulture, Import Linter, and pytest checks through GitHub Actions.
+- **User accounts:** Registration, authentication, profiles, watchlists, roles, and administration.
+- **Persistence:** SQLAlchemy, SQLite, Alembic, transactions, indexes, backup, and restore.
+- **Observability:** Structured JSON logs, sensitive-data redaction, and `X-Request-ID`.
+- **Quality:** Unit, integration, and E2E tests, Ruff, Mypy, Vulture, Import Linter, and GitHub Actions.
 
-### Technology Stack and Architecture
+### Architecture and Stack
 
-**Python 3.12+ · FastAPI · SQLAlchemy 2.0 · SQLite · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright · Mypy · Ruff**
+**Python 3.12+ · FastAPI · SQLAlchemy 2.0 · SQLite · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright**
 
-The project follows a layered architecture:
+- `domain` — business models, rules, and abstractions.
+- `services` — application logic and use cases.
+- `adapters` — external APIs, files, and persistence.
+- `interfaces` — Web UI, REST API, and entry points.
 
-- `domain` — business models, rules, and abstractions;
-- `services` — application logic and use cases;
-- `adapters` — integrations with external APIs, files, and databases;
-- `interfaces` — web interface, REST API, and application entry points.
+Documentation: [docs/README.md](docs/README.md).
 
-This separation keeps business logic independent of infrastructure and makes the system easier to test and extend.
+Architecture Decision Records: [ADR-001](docs/adr/001-architecture-and-technology-stack.md) · [ADR-002](docs/adr/002-database-and-persistence-strategy.md) · [ADR-003](docs/adr/003-prozorro-api-integration.md) · [ADR-004](docs/adr/004-authentication-and-authorization.md) · [ADR-005](docs/adr/005-testing-and-code-quality.md).
 
-### Installation
+### Quick Start
 
-Clone the repository:
+Requirements: Python 3.12+ and Git.
 
 ```bash
 git clone https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat.git
 cd piatkovskyi-procure-stat
-```
-
-Create and activate a virtual environment:
-
-```bash
 python -m venv .venv
 
 # Windows PowerShell
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
 
-# Linux / macOS
+# Linux/macOS
 source .venv/bin/activate
-```
 
-Install the project:
-
-```bash
-pip install -e .
-```
-
-To install testing and development dependencies:
-
-```bash
 pip install -e ".[dev]"
+
+# Create .env
+# Windows: Copy-Item .env.example .env
+# Linux/macOS: cp .env.example .env
 ```
 
-Create the environment configuration file:
+Generate a secret key:
 
 ```bash
-# Windows PowerShell
-Copy-Item .env.example .env
-
-# Linux / macOS
-cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Apply database migrations:
+Replace `SESSION_SECRET_KEY=change_me` in `.env` with the generated value. Keep `SESSION_HTTPS_ONLY=false` for local HTTP development.
+
+Run migrations and start the application:
 
 ```bash
 alembic upgrade head
-```
-
-### Running the Application
-
-Start the web application:
-
-```bash
 uvicorn procure_stat.app:app --reload
 ```
 
-Available endpoints:
+Endpoints: `/` — Web UI, `/docs` — Swagger API, `/health` — health check.
 
-- Web application: http://127.0.0.1:8000/
-- REST API documentation: http://127.0.0.1:8000/docs
-- Health check: http://127.0.0.1:8000/health
-
-CLI example for processing local datasets:
+CLI example:
 
 ```bash
 procure-stat data/large.jsonl --db data/procure_stat.db
 ```
 
-### Testing and Code Quality
+### Docker
 
-Run the main test suite:
+Requirements: Docker and Docker Compose.
+
+Create `.env` from `.env.example`, generate a secret key using the command above, and set `SESSION_SECRET_KEY`. Set `SESSION_HTTPS_ONLY=false` for local HTTP.
 
 ```bash
-pytest tests --ignore=tests/e2e
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail 50 app
 ```
 
-Run browser-based E2E tests separately:
+Database migrations run automatically before the application starts.
+
+Health check: `http://localhost:8000/health`. Web UI: `http://localhost:8000`.
+
+Stop the containers:
+
+```bash
+docker compose down
+```
+
+Data is persisted in the `procure-stat-data` volume. **`docker compose down -v` removes the volume and its data.** For production, use HTTPS, set `SESSION_HTTPS_ONLY=true`, and keep secrets outside the repository.
+
+### Testing and Code Quality
+
+Run the complete quality and test suite:
+
+```bash
+make check
+```
+
+Run E2E tests:
 
 ```bash
 python -m playwright install chromium
 python -m pytest tests/e2e -v -o addopts=""
 ```
 
-Run static analysis and architecture checks:
+The main CI workflow runs static analysis, architecture checks, and standard tests. E2E tests run in a separate workflow.
 
-```bash
-ruff check .
-ruff format --check .
-mypy src tests
-vulture src tests scripts migrations --min-confidence 80
-lint-imports
-alembic check
-```
-
-Automated checks run through GitHub Actions. The main CI workflow performs static analysis, architecture checks, and the standard test suite. Browser-based E2E tests run in a separate workflow that installs Chromium.
+Other `Makefile` targets: `make install`, `make test`, `make test-e2e`, `make migrate`, `make docker-build`, `make docker-up`, `make docker-down`.
 
 ---
 
