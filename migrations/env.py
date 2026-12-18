@@ -19,8 +19,19 @@ database_url = (
     )
 )
 
-if isinstance(database_url, str) and database_url.startswith("postgres://"):
-    database_url = database_url.replace("postgres://", "postgresql://", 1)
+if isinstance(database_url, str):
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace(
+            "postgres://",
+            "postgresql+psycopg2://",
+            1,
+        )
+    elif database_url.startswith("postgresql://"):
+        database_url = database_url.replace(
+            "postgresql://",
+            "postgresql+psycopg2://",
+            1,
+        )
 
 is_sqlite = make_url(database_url).get_backend_name() == "sqlite"
 

@@ -15,12 +15,12 @@ def make_engine(path: Path | str, echo: bool = False) -> Engine:
         url = "sqlite:///:memory:"
     elif database.startswith("sqlite://"):
         url = database
-    elif database.startswith(("postgres://", "postgresql://", "postgresql+")):
-        url = (
-            database.replace("postgres://", "postgresql://", 1)
-            if database.startswith("postgres://")
-            else database
-        )
+    elif database.startswith("postgres://"):
+        url = database.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif database.startswith("postgresql://"):
+        url = database.replace("postgresql://", "postgresql+psycopg2://", 1)
+    elif database.startswith("postgresql+"):
+        url = database
     else:
         url = f"sqlite:///{Path(database).as_posix()}"
 
