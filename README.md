@@ -138,7 +138,43 @@ Production-конфігурація використовує змінні сер
 
 ### Тестування та якість коду
 
-Повний набір перевірок:
+Для виконання команд `Makefile` потрібен GNU Make.
+
+**Встановлення у Windows**
+
+За наявності WinGet встановіть GNU Make:
+
+```powershell
+winget install --id GnuWin32.Make --exact
+```
+
+Перевірте, чи доступна команда:
+
+```powershell
+Get-Command make -ErrorAction SilentlyContinue
+```
+
+Якщо PowerShell не знаходить `make`, знайдіть виконуваний файл:
+
+```powershell
+Get-ChildItem -Path $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter make.exe -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+```
+
+Якщо файл знайдено, додайте його директорію до `PATH` поточної сесії PowerShell. Наприклад, якщо `make.exe` знаходиться в `C:\Program Files (x86)\GnuWin32\bin`:
+
+```powershell
+$env:Path = "C:\Program Files (x86)\GnuWin32\bin;$env:Path"
+```
+
+**Примітка:** вкажіть власну директорію, якщо `make.exe` знаходиться в іншому місці. Зміна `PATH` через `$env:Path` діє лише в поточній сесії PowerShell.
+
+Перевірте встановлення:
+
+```powershell
+make --version
+```
+
+**Запуск повного набору перевірок**
 
 ```bash
 make check
@@ -281,7 +317,43 @@ Production configuration uses environment variables for PostgreSQL connectivity 
 
 ### Testing and Code Quality
 
-Run the complete quality and test suite:
+GNU Make is required to run `Makefile` commands.
+
+**Installation on Windows**
+
+If WinGet is available, install GNU Make:
+
+```powershell
+winget install --id GnuWin32.Make --exact
+```
+
+Check whether the `make` command is available:
+
+```powershell
+Get-Command make -ErrorAction SilentlyContinue
+```
+
+If PowerShell cannot find `make`, locate the executable:
+
+```powershell
+Get-ChildItem -Path $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter make.exe -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+```
+
+If the executable is found, add its directory to the `PATH` of the current PowerShell session. For example, if `make.exe` is located in `C:\Program Files (x86)\GnuWin32\bin`:
+
+```powershell
+$env:Path = "C:\Program Files (x86)\GnuWin32\bin;$env:Path"
+```
+
+**Note:** replace the example with your actual directory if `make.exe` is installed elsewhere. Changes made through `$env:Path` apply only to the current PowerShell session.
+
+Verify the installation:
+
+```powershell
+make --version
+```
+
+**Run the complete quality and test suite**
 
 ```bash
 make check
