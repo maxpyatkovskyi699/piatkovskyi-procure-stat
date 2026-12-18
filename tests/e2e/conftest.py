@@ -27,6 +27,8 @@ def live_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     env.update(
         {
             "DB_PATH": str(db_path),
+            "DATABASE_URL": "",
+            "DATABASE_URL_UNPOOLED": "",
             "ENVIRONMENT": "development",
             "SESSION_SECRET_KEY": "e2e-test-session-secret",
             "SESSION_HTTPS_ONLY": "false",
