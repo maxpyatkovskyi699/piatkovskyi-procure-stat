@@ -16,12 +16,12 @@ ADRs document important architectural and technical decisions made during the de
 
 ## Project Readiness
 
-- [Readiness Checklist](readiness_checklist.md) — project implementation and deployment readiness criteria.
+- [Readiness Checklist](readiness_checklist.md) - project implementation and deployment readiness criteria.
 
 ## Performance and Benchmarks
 
-- [SQLite Query Plans](benchmarks/sqlite-query-plans.md) — database query plans and performance analysis.
+- [SQLite Query Plans](benchmarks/sqlite-query-plans.md) - database query plans and performance analysis.
 
 ## Main Documentation
 
-- [Project README](../README.md) — project overview, features, installation, and usage.
+- [Project README](../README.md) - project overview, features, installation, and usage.

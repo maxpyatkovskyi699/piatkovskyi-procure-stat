@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     batch_size: int = 500
     api_token: str = ""
     db_path: Path = Path("procure_stat.db")
+    database_url: str | None = None
+    database_url_unpooled: str | None = None
 
     # Session Settings
     session_secret_key: str = ""

@@ -22,7 +22,9 @@ def get_settings() -> Settings:
 
 @lru_cache(maxsize=1)
 def get_engine() -> Engine:
-    engine = make_engine(get_settings().db_path)
+    settings = get_settings()
+    database = settings.database_url or settings.db_path
+    engine = make_engine(database)
     Base.metadata.create_all(engine)
     return engine
 

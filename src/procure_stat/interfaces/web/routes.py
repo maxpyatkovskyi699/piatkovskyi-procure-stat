@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -33,15 +34,33 @@ def parse_optional_amount(
     if value is None or not value.strip():
         return None
 
+    normalized = value.strip()
+
+    if "," in normalized and "." in normalized:
+        raise HTTPException(
+            status_code=422,
+            detail=(f"{parameter_name} must use either a comma or a dot as decimal separator"),
+        )
+
+    normalized = normalized.replace(",", ".")
+
     try:
-        amount = float(value)
-    except ValueError:
+        decimal_amount = Decimal(normalized)
+    except InvalidOperation:
         raise HTTPException(
             status_code=422,
             detail=f"{parameter_name} must be a valid number",
         ) from None
 
-    if not math.isfinite(amount) or amount < 0:
+    if not decimal_amount.is_finite() or decimal_amount < 0:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{parameter_name} must be a finite non-negative number",
+        )
+
+    amount = float(decimal_amount)
+
+    if not math.isfinite(amount):
         raise HTTPException(
             status_code=422,
             detail=f"{parameter_name} must be a finite non-negative number",
@@ -102,6 +121,9 @@ def tenders(
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> Response:
     """Renders a filtered and paginated list of procurements."""
+    company = (company.strip() or None) if company is not None else None
+    category = (category.strip() or None) if category is not None else None
+
     parsed_min_amount = parse_optional_amount(min_amount, "min_amount")
     parsed_max_amount = parse_optional_amount(max_amount, "max_amount")
 
