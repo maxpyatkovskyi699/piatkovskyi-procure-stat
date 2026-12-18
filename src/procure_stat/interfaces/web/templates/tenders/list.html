@@ -48,24 +48,24 @@
         <div class="filter-field">
             <label for="min_amount">Minimum amount</label>
             <input
-                type="number"
+                type="text"
                 id="min_amount"
                 name="min_amount"
-                min="0"
-                step="0.01"
+                inputmode="decimal"
+                autocomplete="off"
                 value="{{ min_amount if min_amount is not none else '' }}"
-                placeholder="0.00"
+                placeholder="0.00 or 0,00"
             >
         </div>
 
         <div class="filter-field">
             <label for="max_amount">Maximum amount</label>
             <input
-                type="number"
+                type="text"
                 id="max_amount"
                 name="max_amount"
-                min="0"
-                step="0.01"
+                inputmode="decimal"
+                autocomplete="off"
                 value="{{ max_amount if max_amount is not none else '' }}"
                 placeholder="No limit"
             >

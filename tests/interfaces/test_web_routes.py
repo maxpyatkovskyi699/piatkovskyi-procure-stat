@@ -156,3 +156,45 @@ def test_analytics_handles_empty_database(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert "Analytics" in response.text
+
+
+@pytest.mark.parametrize(
+    ("min_value", "max_value"),
+    [
+        ("20000.0", "60000.0"),
+        ("20000,0", "60000,0"),
+    ],
+)
+def test_tenders_filters_by_amount_range_with_decimal_separators(
+    seeded_client: TestClient,
+    min_value: str,
+    max_value: str,
+) -> None:
+    response = seeded_client.get(
+        "/tenders",
+        params={"min_amount": min_value, "max_amount": max_value},
+    )
+
+    assert response.status_code == 200
+    assert "network switch pro" in response.text
+    assert "conference desk" in response.text
+    assert "server rack x1" not in response.text
+
+
+def test_tenders_ignores_empty_text_filters(
+    seeded_client: TestClient,
+) -> None:
+    response = seeded_client.get(
+        "/tenders",
+        params={
+            "company": "",
+            "category": "",
+            "min_amount": "20000",
+            "max_amount": "60000",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "network switch pro" in response.text
+    assert "conference desk" in response.text
+    assert "server rack x1" not in response.text
