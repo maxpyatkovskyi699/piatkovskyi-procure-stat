@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from sqlalchemy import ColumnElement, func, select
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from procure_stat.adapters.persistence.models import ProcurementRow
@@ -233,17 +235,27 @@ class SqlProcurementRepository:
         return written
 
     def _flush_fast(self, batch: list[dict[str, Any]]) -> int:
-        """Bulk-inserts a batch of rows into SQLite, ignoring conflicts on `id`."""
+        """Bulk-inserts a batch of rows, ignoring ID conflicts."""
         if not batch:
             return 0
 
-        # Using SQLite upsert (idempotency via ID conflict)
-        stmt = sqlite_insert(ProcurementRow).values(batch)
-        stmt = stmt.on_conflict_do_nothing(index_elements=["id"])
+        dialect_name = self._session.get_bind().dialect.name
 
-        result = self._session.execute(stmt)
+        if dialect_name == "sqlite":
+            stmt: Any = sqlite_insert(ProcurementRow).values(batch)
+        elif dialect_name == "postgresql":
+            stmt = postgresql_insert(ProcurementRow).values(batch)
+        else:
+            return self._flush(batch)
 
-        return getattr(result, "rowcount", len(batch))
+        stmt = stmt.on_conflict_do_nothing(
+            index_elements=[ProcurementRow.id],
+        )
+
+        result = cast(CursorResult[Any], self._session.execute(stmt))
+        rowcount = result.rowcount
+
+        return len(batch) if rowcount is None or rowcount < 0 else rowcount
 
     def count(self) -> int:
         """Returns the total number of records in the procurements table."""
