@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}Data Synchronization | ProcureStat{% endblock %}
 
@@ -16,7 +16,7 @@
     <p class="error-message">{{ error }}</p>
 {% endif %}
 
-<section class="dashboard-panel">
+<section class="dashboard-panel admin-sync-panel">
     <div class="panel-heading">
         <div>
             <h2>Prozorro API</h2>
@@ -37,7 +37,7 @@
 </section>
 
 {% if stats %}
-<section class="dashboard-panel">
+<section class="dashboard-panel admin-sync-panel">
     <div class="panel-heading">
         <div>
             <h2>Synchronization Results</h2>
@@ -45,7 +45,7 @@
         </div>
     </div>
 
-    <div class="stats-grid">
+    <div class="stats-grid admin-sync-stats">
         <article class="stat-card">
             <span class="stat-card__label">Records read</span>
             <p class="stat-card__value">{{ "{:,}".format(stats.read) }}</p>

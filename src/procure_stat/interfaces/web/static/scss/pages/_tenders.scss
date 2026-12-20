@@ -1,0 +1,259 @@
+@use "../abstracts/variables" as *;
+
+// Shared layout for Tenders and Watchlist
+.tenders-panel {
+  min-width: 0;
+  width: 100%;
+}
+
+.tenders-panel > .panel-heading {
+  align-items: center;
+}
+
+// Filters
+.filters-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+  margin-bottom: 24px;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 6px;
+
+  label {
+    color: $color-text-secondary;
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  input,
+  select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    background: $color-surface;
+    color: $color-text;
+    font: inherit;
+    font-size: 13px;
+
+    &:focus {
+      border-color: $color-primary;
+      outline: 2px solid $color-primary-light;
+      outline-offset: 1px;
+    }
+  }
+
+  small {
+    color: $color-text-muted;
+    font-size: 11px;
+  }
+}
+
+.filter-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  grid-column: 1 / -1;
+
+  .button {
+    min-width: 120px;
+    justify-content: center;
+  }
+}
+
+// Tables
+.tenders-panel {
+  .table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  table {
+    width: 100%;
+    min-width: 760px;
+  }
+
+  th,
+  td {
+    vertical-align: middle;
+  }
+
+  td {
+    overflow-wrap: anywhere;
+  }
+
+  .table-title {
+    min-width: 180px;
+    max-width: 260px;
+  }
+
+  .amount-cell {
+    white-space: nowrap;
+  }
+
+  td form {
+    margin: 0;
+  }
+
+  td .button {
+    white-space: nowrap;
+  }
+}
+
+// Pagination
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-width: 0;
+  margin-top: 24px;
+}
+
+.pagination-info {
+  color: $color-text-secondary;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pagination-page {
+  color: $color-text-secondary;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+// Watchlist empty state
+.tenders-panel > .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 20px;
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h3 {
+    color: $color-text;
+    font-size: 18px;
+  }
+
+  p {
+    max-width: 420px;
+    font-size: 13px;
+  }
+}
+
+// Tablet
+@media (width <= 1050px) {
+  .filters-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pagination {
+    align-items: flex-start;
+  }
+}
+
+// Phone
+@media (width <= 640px) {
+  .tenders-panel {
+    padding: 16px;
+  }
+
+  .filters-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .filter-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+
+    .button {
+      width: 100%;
+      min-width: 0;
+      padding-inline: 10px;
+      text-align: center;
+    }
+  }
+
+  .pagination {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .pagination-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+
+    .button {
+      justify-content: center;
+      text-align: center;
+    }
+  }
+
+  .pagination-page {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: center;
+  }
+
+  .tenders-panel > .empty-state {
+    padding: 28px 12px;
+  }
+
+  .page-heading > .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+// Very narrow phones
+@media (width <= 360px) {
+  .filter-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pagination-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pagination-page {
+    grid-column: 1;
+  }
+}

@@ -1,15 +1,16 @@
 ﻿@use "base/reset";
 @use "base/typography";
-
 @use "layout/layout";
-
 @use "components/buttons";
 @use "components/cards";
 @use "components/tables";
-
 @use "pages/dashboard";
+@use "pages/tenders";
+@use "pages/detail";
+@use "pages/profile";
 @use "pages/auth";
 @use "pages/analytics";
+@use "pages/admin";
 
 // Error pages
 .error-page {
@@ -40,107 +41,7 @@
   }
 }
 
-// Tablets: 641px–1024px
-@media (min-width: 641px) and (max-width: 1024px) {
-  .header {
-    padding-inline: 24px;
-  }
-
-  .main {
-    width: calc(100% - 48px);
-    padding-block: 36px 56px;
-  }
-
-  .navigation {
-    gap: 16px;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dashboard-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .welcome-card {
-    padding: 32px;
-  }
-
-  .table-wrapper {
-    overflow-x: auto;
-  }
-}
-
-// Phones: up to 640px
-@media (max-width: 640px) {
-  .header {
-    min-height: 68px;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 12px 16px;
-  }
-
-  .navigation {
-    width: 100%;
-    gap: 8px;
-    overflow-x: auto;
-
-    a {
-      padding: 8px 10px;
-      white-space: nowrap;
-    }
-  }
-
-  .main {
-    width: calc(100% - 32px);
-    padding-block: 28px 40px;
-  }
-
-  .welcome-card {
-    padding: 24px 20px;
-  }
-
-  .page-heading {
-    margin-bottom: 24px;
-  }
-
-  .page-heading h1 {
-    font-size: 28px;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .dashboard-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .dashboard-panel {
-    padding: 18px;
-  }
-
-  .analytics-grid,
-  .analytics-table-panel {
-    margin-top: 16px;
-  }
-
-  .analytics-company {
-    padding: 10px 0;
-  }
-
-  .table-wrapper {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  table {
-    min-width: 600px;
-  }
-
+@media (width <= 480px) {
   .error-page {
     min-height: 60vh;
     padding-inline: 12px;

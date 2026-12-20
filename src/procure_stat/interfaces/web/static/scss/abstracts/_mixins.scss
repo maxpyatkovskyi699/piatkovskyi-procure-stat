@@ -10,6 +10,6 @@
 }
 
 @mixin focus-ring {
-    outline: 3px solid rgba(37, 99, 235, 0.2);
+    outline: 3px solid rgb(37 99 235 / 20%);
     outline-offset: 2px;
 }
