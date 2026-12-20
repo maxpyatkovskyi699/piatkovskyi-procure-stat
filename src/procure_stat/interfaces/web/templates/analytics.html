@@ -48,6 +48,60 @@
     </article>
 </section>
 
+
+<section class="analytics-charts">
+    <article class="dashboard-panel analytics-chart-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Procurements by Company</h2>
+                <p>Top 10 companies by procurement count</p>
+            </div>
+        </div>
+
+        {% if company_chart_labels %}
+        <div class="analytics-chart-container">
+            <canvas
+                id="companyChart"
+                aria-label="Bar chart showing procurement counts by company"
+                role="img"
+            ></canvas>
+        </div>
+        {% else %}
+        <p class="empty-state">No company data available.</p>
+        {% endif %}
+    </article>
+
+    <article class="dashboard-panel analytics-chart-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Procurements by Category</h2>
+                <p>Distribution across top 10 categories</p>
+            </div>
+        </div>
+
+        {% if category_chart_labels %}
+        <div class="analytics-chart-container analytics-chart-container--doughnut">
+            <canvas
+                id="categoryChart"
+                aria-label="Doughnut chart showing procurement distribution by category"
+                role="img"
+            ></canvas>
+        </div>
+        {% else %}
+        <p class="empty-state">No category data available.</p>
+        {% endif %}
+    </article>
+</section>
+
+<div
+    id="analytics-chart-data"
+    hidden
+    data-company-labels='{{ company_chart_labels | tojson }}'
+    data-company-values='{{ company_chart_values | tojson }}'
+    data-category-labels='{{ category_chart_labels | tojson }}'
+    data-category-values='{{ category_chart_values | tojson }}'
+></div>
+
 <section class="dashboard-grid analytics-grid">
     <article class="dashboard-panel">
         <div class="panel-heading">
@@ -157,4 +211,9 @@
         </table>
     </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', path='/js/analytics.js') }}" defer></script>
 {% endblock %}

@@ -87,7 +87,7 @@ def dashboard(
         "unique_companies": repo.count_companies(),
         "categories_count": repo.count_categories(),
         "average_amount": repo.average_amount(),
-        "top_companies": repo.top_companies(limit=5),
+        "top_companies": repo.top_companies(limit=10),
         "top_procurements": repo.search(
             sort_by="amount",
             sort_order="desc",
@@ -276,7 +276,9 @@ def analytics(
 ) -> Response:
     """Renders procurement analytics based on stored records."""
     total_procurements = repo.count()
+
     top_companies = repo.top_companies(limit=10)
+    top_categories = repo.top_categories(limit=10)
 
     company_statistics = [
         {
@@ -296,6 +298,10 @@ def analytics(
         "unique_companies": repo.count_companies(),
         "categories_count": repo.count_categories(),
         "company_statistics": company_statistics,
+        "company_chart_labels": [company for company, _ in top_companies],
+        "company_chart_values": [count for _, count in top_companies],
+        "category_chart_labels": [category for category, _ in top_categories],
+        "category_chart_values": [count for _, count in top_categories],
         "top_procurements": repo.search(
             sort_by="amount",
             sort_order="desc",

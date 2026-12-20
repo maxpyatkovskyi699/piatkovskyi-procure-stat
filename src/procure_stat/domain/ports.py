@@ -74,8 +74,12 @@ class ProcurementRepository(ProcurementSink, Protocol):
         """Returns procurements for a specific contracting company."""
         ...
 
-    def top_companies(self, limit: int = 5) -> list[tuple[str, int]]:
+    def top_companies(self, limit: int = 10) -> list[tuple[str, int]]:
         """Returns the top companies ranked by the number of procurements."""
+        ...
+
+    def top_categories(self, limit: int = 10) -> list[tuple[str, int]]:
+        """Returns the top categories ranked by the number of procurements."""
         ...
 
     def average_amount(self) -> float:
