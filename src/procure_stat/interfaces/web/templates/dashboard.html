@@ -1,4 +1,8 @@
-{% extends "base.html" %} {% block title %}Dashboard | ProcureStat{% endblock %} {% block content %}
+{% extends "base.html" %}
+
+{% block title %}Dashboard | ProcureStat{% endblock %}
+
+{% block content %}
 
 <section class="page-heading">
   <div>
@@ -12,7 +16,13 @@
   <article class="stat-card">
     <div class="stat-card__top">
       <span class="stat-card__label">Total Procurements</span>
-      <span class="stat-card__icon">#</span>
+      <span class="stat-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>
+          <path d="M14 3v5h5M9 13h6M9 17h6"/>
+        </svg>
+      </span>
     </div>
     <p class="stat-card__value">{{ "{:,}".format(total_procurements) }}</p>
     <p class="stat-card__description">Registered procurement records</p>
@@ -21,7 +31,14 @@
   <article class="stat-card">
     <div class="stat-card__top">
       <span class="stat-card__label">Total Value</span>
-      <span class="stat-card__icon">$</span>
+      <span class="stat-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="12" r="7"/>
+          <path d="M9 8v8M11 9.5c-.5-.8-1.2-1-2-1-1.2 0-2 .6-2 1.5s.8 1.5 2 2 2 .8 2 1.5-.8 1.5-2 1.5c-.8 0-1.5-.3-2-1"/>
+          <path d="M16 5.5a7 7 0 0 1 0 13"/>
+        </svg>
+      </span>
     </div>
     <p class="stat-card__value">{{ "{:,.2f}".format(total_amount) }}</p>
     <p class="stat-card__description">Sum of reported procurement amounts</p>
@@ -30,7 +47,13 @@
   <article class="stat-card">
     <div class="stat-card__top">
       <span class="stat-card__label">Companies</span>
-      <span class="stat-card__icon">C</span>
+      <span class="stat-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="3" width="16" height="18" rx="2"/>
+          <path d="M9 7h2M9 11h2M9 15h2M15 7h.01M15 11h.01M15 15h.01M10 21v-3h4v3"/>
+        </svg>
+      </span>
     </div>
     <p class="stat-card__value">{{ "{:,}".format(unique_companies) }}</p>
     <p class="stat-card__description">Unique contracting companies</p>
@@ -39,7 +62,15 @@
   <article class="stat-card">
     <div class="stat-card__top">
       <span class="stat-card__label">Categories</span>
-      <span class="stat-card__icon">▦</span>
+      <span class="stat-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="8" height="8" rx="1.5"/>
+          <rect x="13" y="3" width="8" height="8" rx="1.5"/>
+          <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+          <rect x="13" y="13" width="8" height="8" rx="1.5"/>
+        </svg>
+      </span>
     </div>
     <p class="stat-card__value">{{ "{:,}".format(categories_count) }}</p>
     <p class="stat-card__description">Unique procurement categories</p>
@@ -73,7 +104,11 @@
             <td>{{ item.company }}</td>
             <td>{{ item.category or "Uncategorized" }}</td>
             <td class="text-right amount-cell">
-              {% if item.amount is not none %} {{ "{:,.2f}".format(item.amount) }} {% else %} - {% endif %}
+              {% if item.amount is not none %}
+                {{ "{:,.2f}".format(item.amount) }}
+              {% else %}
+                -
+              {% endif %}
             </td>
           </tr>
           {% else %}
