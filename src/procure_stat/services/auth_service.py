@@ -1,10 +1,19 @@
 """Application service for user registration and authentication."""
 
+import re
+
 from sqlalchemy.exc import IntegrityError
 
 from procure_stat.domain.ports import UserRepository
 from procure_stat.domain.read_models import UserRecord
 from procure_stat.services.auth import hash_password, verify_password
+
+EMAIL_PATTERN = re.compile(
+    r"^[A-Za-z0-9_%+-]+(?:\.[A-Za-z0-9_%+-]+)*"
+    r"@"
+    r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$"
+)
 
 
 class AuthService:
@@ -18,7 +27,7 @@ class AuthService:
         normalized_email = email.strip().lower()
 
         if not self._is_valid_email(normalized_email):
-            raise ValueError("Invalid email address.")
+            raise ValueError("Please enter a valid email address.")
 
         if self.users.get_by_email(normalized_email) is not None:
             raise ValueError("An account with this email already exists.")
@@ -49,17 +58,16 @@ class AuthService:
 
     @staticmethod
     def _is_valid_email(email: str) -> bool:
-        """Performs basic email address validation."""
-        if len(email) > 320 or email.count("@") != 1:
+        """Validates an email using a practical provider-compatible format."""
+        if len(email) > 254:
             return False
 
-        local, domain = email.split("@")
+        local, separator, domain = email.partition("@")
 
-        return (
-            bool(local)
-            and bool(domain)
-            and "." in domain
-            and not domain.startswith(".")
-            and not domain.endswith(".")
-            and not any(character.isspace() for character in email)
-        )
+        if not separator or not local or not domain:
+            return False
+
+        if len(local) > 64 or len(domain) > 253:
+            return False
+
+        return EMAIL_PATTERN.fullmatch(email) is not None

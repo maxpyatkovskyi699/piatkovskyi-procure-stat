@@ -1,27 +1,99 @@
-﻿{% extends "base.html" %}
+
+{% extends "base.html" %}
 
 {% block title %}Sign in | ProcureStat{% endblock %}
 
 {% block content %}
 <section class="auth-page">
     <div class="auth-card">
+        <p class="auth-eyebrow">PROCURESTAT ACCOUNT</p>
+
         <h1>Welcome back</h1>
-        <p class="auth-subtitle">Sign in to your ProcureStat account.</p>
+        <p class="auth-subtitle">
+            Sign in to your ProcureStat account and continue exploring procurement data.
+        </p>
 
         {% if error %}
         <div class="auth-error" role="alert">{{ error }}</div>
         {% endif %}
 
-        <form method="post" action="/login" class="auth-form">
+        <form
+            method="post"
+            action="/login"
+            class="auth-form"
+            data-validation="auth"
+            novalidate
+        >
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-            <label for="email">Email address</label>
-            <input id="email" name="email" type="email"
-                   maxlength="320" autocomplete="email" required>
+            <div class="auth-field">
+                <label for="email">Email address</label>
+                <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    maxlength="254"
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                    value="{{ email or '' }}"
+                    data-validate="email"
+                    aria-describedby="email-error"
+                    required
+                >
+                <p
+                    class="auth-field-error"
+                    id="email-error"
+                    aria-live="polite"
+                    hidden
+                ></p>
+            </div>
 
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password"
-                   autocomplete="current-password" required>
+            <div class="auth-field">
+                <label for="password">Password</label>
+
+                <div class="auth-input-wrapper">
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autocomplete="current-password"
+                        placeholder="Enter your password"
+                        data-validate="required"
+                        aria-describedby="password-error"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-password-toggle="password"
+                        aria-label="Show password"
+                        aria-controls="password"
+                        aria-pressed="false"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                            <path class="password-eye-slash" d="M4 4 20 20"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <p
+                    class="auth-field-error"
+                    id="password-error"
+                    aria-live="polite"
+                    hidden
+                ></p>
+            </div>
 
             <button type="submit" class="button auth-submit">
                 Sign in
@@ -34,4 +106,11 @@
         </p>
     </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script
+    src="{{ url_for('static', path='js/validation.js') }}"
+    defer
+></script>
 {% endblock %}

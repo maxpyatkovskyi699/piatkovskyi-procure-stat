@@ -33,3 +33,12 @@ repos:
         language: system
         types: [python]
         pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: stylelint
+        name: Stylelint (SCSS)
+        entry: npm run lint:scss
+        language: system
+        pass_filenames: false
+        files: ^src/procure_stat/interfaces/web/static/scss/.*\.scss$

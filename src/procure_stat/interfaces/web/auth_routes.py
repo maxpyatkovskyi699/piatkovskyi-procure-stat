@@ -12,9 +12,13 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from starlette.responses import RedirectResponse, Response
 
+from procure_stat.adapters.persistence.login_attempt_repository import (
+    SqlLoginAttemptRepository,
+)
 from procure_stat.adapters.persistence.user_repository import SqlUserRepository
-from procure_stat.interfaces.api.deps import get_session
+from procure_stat.interfaces.api.deps import get_session, get_settings
 from procure_stat.services.auth_service import AuthService
+from procure_stat.services.login_rate_limiter import LoginRateLimiter
 
 WEB_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
@@ -58,6 +62,7 @@ def register_page(request: Request) -> Response:
             "title": "Create account",
             "csrf_token": get_csrf_token(request),
             "error": None,
+            "email": "",
         },
     )
 
@@ -82,6 +87,7 @@ def register(
                 "title": "Create account",
                 "csrf_token": get_csrf_token(request),
                 "error": "Passwords do not match.",
+                "email": email,
             },
             status_code=400,
         )
@@ -100,6 +106,7 @@ def register(
                 "title": "Create account",
                 "csrf_token": get_csrf_token(request),
                 "error": str(exc),
+                "email": email,
             },
             status_code=400,
         )
@@ -118,6 +125,7 @@ def login_page(request: Request) -> Response:
             "title": "Sign in",
             "csrf_token": get_csrf_token(request),
             "error": None,
+            "email": "",
         },
     )
 
@@ -130,13 +138,55 @@ def login(
     password: Annotated[str, Form()],
     csrf_token: Annotated[str, Form()],
 ) -> Response:
-    """Authenticates an existing user."""
+    """Authenticates an existing user with failed-attempt protection."""
     validate_csrf_token(request, csrf_token)
+
+    settings = get_settings()
+    limiter = LoginRateLimiter(
+        repository=SqlLoginAttemptRepository(session),
+        max_attempts=settings.max_failed_login_attempts,
+        lock_duration_minutes=settings.login_lock_duration_minutes,
+    )
+
+    if limiter.is_locked(email):
+        return templates.TemplateResponse(
+            request=request,
+            name="auth/login.html",
+            context={
+                "title": "Sign in",
+                "csrf_token": get_csrf_token(request),
+                "error": (
+                    "Too many failed login attempts. "
+                    f"Please try again in {settings.login_lock_duration_minutes} minutes."
+                ),
+                "email": email,
+            },
+            status_code=429,
+        )
 
     service = AuthService(SqlUserRepository(session))
     user = service.authenticate(email, password)
 
     if user is None:
+        locked_until = limiter.record_failure(email)
+        session.commit()
+
+        if locked_until is not None:
+            return templates.TemplateResponse(
+                request=request,
+                name="auth/login.html",
+                context={
+                    "title": "Sign in",
+                    "csrf_token": get_csrf_token(request),
+                    "error": (
+                        "Too many failed login attempts. "
+                        f"Please try again in {settings.login_lock_duration_minutes} minutes."
+                    ),
+                    "email": email,
+                },
+                status_code=429,
+            )
+
         return templates.TemplateResponse(
             request=request,
             name="auth/login.html",
@@ -144,9 +194,13 @@ def login(
                 "title": "Sign in",
                 "csrf_token": get_csrf_token(request),
                 "error": "Invalid email or password.",
+                "email": email,
             },
             status_code=401,
         )
+
+    limiter.reset(email)
+    session.commit()
 
     start_authenticated_session(request, user.id)
     return RedirectResponse(url="/", status_code=303)

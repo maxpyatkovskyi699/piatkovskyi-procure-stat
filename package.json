@@ -9,7 +9,9 @@
   },
   "scripts": {
     "build:css": "sass src/procure_stat/interfaces/web/static/scss/styles.scss src/procure_stat/interfaces/web/static/css/styles.css --no-source-map",
-    "watch:css": "sass --watch src/procure_stat/interfaces/web/static/scss/styles.scss src/procure_stat/interfaces/web/static/css/styles.css --no-source-map"
+    "watch:css": "sass --watch src/procure_stat/interfaces/web/static/scss/styles.scss src/procure_stat/interfaces/web/static/css/styles.css --no-source-map",
+    "lint:scss": "stylelint \"src/procure_stat/interfaces/web/static/scss/**/*.scss\"",
+    "fix:scss": "stylelint \"src/procure_stat/interfaces/web/static/scss/**/*.scss\" --fix"
   },
   "repository": {
     "type": "git",
@@ -23,6 +25,8 @@
   },
   "homepage": "https://github.com/maxpyatkovskyi699/piatkovskyi-procure-stat#readme",
   "devDependencies": {
-    "sass": "^1.109.0"
+    "sass": "^1.109.0",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard-scss": "^18.0.0"
   }
 }

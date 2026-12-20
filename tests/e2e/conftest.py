@@ -13,10 +13,18 @@ import pytest
 
 
 @pytest.fixture(scope="session")
-def live_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
-    """Runs the application in a separate process with an isolated SQLite database."""
-    db_path = tmp_path_factory.mktemp("e2e") / "e2e_test.db"
+def e2e_database_path(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> Path:
+    """Provides an isolated SQLite database path for E2E tests."""
+    return tmp_path_factory.mktemp("e2e") / "e2e_test.db"
 
+
+@pytest.fixture(scope="session")
+def live_server(
+    e2e_database_path: Path,
+) -> Iterator[str]:
+    """Runs the application in a separate process with an isolated SQLite database."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server_socket:
         server_socket.bind(("127.0.0.1", 0))
         port = server_socket.getsockname()[1]
@@ -26,13 +34,13 @@ def live_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     env = os.environ.copy()
     env.update(
         {
-            "DB_PATH": str(db_path),
+            "DB_PATH": str(e2e_database_path),
             "DATABASE_URL": "",
             "DATABASE_URL_UNPOOLED": "",
             "ENVIRONMENT": "development",
             "SESSION_SECRET_KEY": "e2e-test-session-secret",
             "SESSION_HTTPS_ONLY": "false",
-            "PYTHONPATH": str(Path("src").resolve()) + os.pathsep + env.get("PYTHONPATH", ""),
+            "PYTHONPATH": (str(Path("src").resolve()) + os.pathsep + env.get("PYTHONPATH", "")),
         }
     )
 
@@ -78,6 +86,7 @@ def live_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 
     finally:
         process.terminate()
+
         try:
             process.wait(timeout=5)
         except subprocess.TimeoutExpired:

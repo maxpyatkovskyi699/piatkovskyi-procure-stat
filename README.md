@@ -1,4 +1,4 @@
-# ProcureStat - Public Procurement Monitoring System
+# ProcureStat — Public Procurement Monitoring System
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
@@ -8,8 +8,6 @@
 **Аналітична система моніторингу публічних закупівель в Україні.**  
 _An analytical system for monitoring public procurement in Ukraine._
 
-**Live Demo:** https://procure-stat.onrender.com/
-
 [Українська](#українська) | [English](#english)
 
 ---
@@ -18,27 +16,26 @@ _An analytical system for monitoring public procurement in Ukraine._
 
 ### Про проєкт
 
-**ProcureStat** — веборієнтована інформаційна система для збору, збереження, моніторингу та аналізу даних публічних закупівель України з відкритого API Prozorro та локальних файлів (`JSONL`, `CSV`). Поєднує вебінтерфейс, REST API та CLI-інструменти.
-
-**Робоча версія:** https://procure-stat.onrender.com/
+**ProcureStat** — веборієнтована інформаційна система для збору, зберігання, моніторингу та аналізу даних публічних закупівель України з відкритого API Prozorro та локальних файлів (`JSONL`, `CSV`). Система поєднує вебінтерфейс, REST API та CLI-інструменти.
 
 ### Основні можливості
 
-- **Збір даних:** синхронний та асинхронний клієнти Prozorro API, пагінація, повторні запити, rate limiting та імпорт файлів.
-- **Вебінтерфейс:** дашборд, каталог закупівель, пошук, фільтрація за компанією, категорією та сумою, сортування, пагінація й аналітика.
-- **Облікові записи:** реєстрація, авторизація, профілі, список обраного, ролі та адміністрування.
-- **Зберігання даних:** SQLAlchemy, SQLite та PostgreSQL, Alembic, транзакції, індекси, резервне копіювання та відновлення.
-- **Безпека:** рольова авторизація, CSRF-захист, захищені сесії та контроль доступу до адміністративних маршрутів.
+- **Збір даних:** синхронний та асинхронний клієнти Prozorro API, пагінація, повторні запити, обмеження частоти запитів та імпорт файлів.
+- **Вебінтерфейс:** інформаційна панель, каталог закупівель, пошук, фільтрація, сортування та аналітика.
+- **Облікові записи:** реєстрація, автентифікація, профілі користувачів, обране, ролі та адміністрування.
+- **Зберігання даних:** SQLAlchemy, SQLite, Alembic, транзакції, індекси, резервне копіювання та відновлення.
 - **Спостережуваність:** структуровані JSON-логи, маскування чутливих даних та `X-Request-ID`.
-- **Якість:** юніт-, інтеграційні та E2E-тести, Ruff, Mypy, Vulture, Import Linter і GitHub Actions.
+- **Якість:** модульні, інтеграційні та E2E-тести, Ruff, Mypy, Vulture, Import Linter та GitHub Actions.
 
-### Архітектура та стек
+### Архітектура та технології
 
-**Python 3.12+ · FastAPI · SQLAlchemy 2 · SQLite · PostgreSQL · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright**
+**Python 3.12+ · FastAPI · SQLAlchemy 2.0 · SQLite · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright**
+
+Проєкт використовує багатошарову архітектуру:
 
 - `domain` — бізнес-моделі, правила та абстракції.
-- `services` — прикладна логіка та сценарії.
-- `adapters` — зовнішні API, файли та сховища даних.
+- `services` — прикладна логіка та сценарії використання.
+- `adapters` — зовнішні API, файли та механізми зберігання.
 - `interfaces` — вебінтерфейс, REST API та точки входу.
 
 Документація: [docs/README.md](docs/README.md).
@@ -61,12 +58,10 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -e ".[dev]"
-```
 
-Створіть `.env` на основі `.env.example`:
-
-```powershell
-Copy-Item .env.example .env
+# Створення .env
+# Windows: Copy-Item .env.example .env
+# Linux/macOS: cp .env.example .env
 ```
 
 Згенеруйте секретний ключ:
@@ -75,7 +70,7 @@ Copy-Item .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Вставте його замість `change_me` у `SESSION_SECRET_KEY` файлу `.env`. Для локального HTTP залиште `SESSION_HTTPS_ONLY=false`.
+Вставте отримане значення замість `change_me` у параметр `SESSION_SECRET_KEY` файлу `.env`. Для локального HTTP залиште `SESSION_HTTPS_ONLY=false`.
 
 Запустіть міграції та застосунок:
 
@@ -87,10 +82,10 @@ uvicorn procure_stat.app:app --reload
 Доступні адреси:
 
 - `/` — вебінтерфейс.
-- `/docs` — Swagger API.
+- `/docs` — документація REST API (Swagger).
 - `/health` — перевірка працездатності.
 
-CLI для локальних даних:
+Приклад CLI для локальних наборів даних:
 
 ```bash
 procure-stat data/large.jsonl --db data/procure_stat.db
@@ -98,9 +93,11 @@ procure-stat data/large.jsonl --db data/procure_stat.db
 
 ### Docker
 
-Потрібні Docker та Docker Compose v2.
+Потрібні Docker та Docker Compose.
 
-Створіть `.env` з `.env.example`, згенеруйте секретний ключ та встановіть `SESSION_SECRET_KEY`. Для локального HTTP задайте `SESSION_HTTPS_ONLY=false`.
+Створіть `.env` на основі `.env.example`, згенеруйте секретний ключ командою вище та встановіть його в `SESSION_SECRET_KEY`. Для локального HTTP використовуйте `SESSION_HTTPS_ONLY=false`.
+
+Запустіть застосунок:
 
 ```bash
 docker compose up -d --build
@@ -108,41 +105,50 @@ docker compose ps
 docker compose logs --tail 50 app
 ```
 
-Міграції запускаються автоматично перед стартом вебзастосунку.
+Міграції бази даних запускаються автоматично перед стартом вебзастосунку.
 
-- Вебінтерфейс: http://localhost:8000
-- Health check: http://localhost:8000/health
+- Вебінтерфейс: `http://localhost:8000`
+- Перевірка працездатності: `http://localhost:8000/health`
+- REST API: `http://localhost:8000/docs`
 
-Зупинка:
+Зупиніть контейнери:
 
 ```bash
 docker compose down
 ```
 
-Дані зберігаються у volume `procure-stat-data`. Команда `docker compose down -v` видаляє volume разом із даними.
+Дані зберігаються у Docker volume `procure-stat-data`. **Команда `docker compose down -v` видаляє volume разом із даними.**
 
-### Production Deployment
-
-Проєкт розгорнуто на **Render** із використанням **Neon PostgreSQL**.
-
-- **Application hosting:** Render.
-- **Database hosting:** Neon PostgreSQL.
-- **Runtime:** Docker.
-- **Database migrations:** Alembic.
-- **Health check:** `/health`.
-- **HTTPS:** забезпечується production-платформою.
-
-**Production URL:** https://procure-stat.onrender.com/
-
-Production-конфігурація використовує змінні середовища для підключення до PostgreSQL та налаштування захищених сесій. Секрети зберігаються в налаштуваннях середовища Render і не включаються до репозиторію.
+Для production використовуйте HTTPS, встановіть `SESSION_HTTPS_ONLY=true` та зберігайте секрети поза репозиторієм.
 
 ### Тестування та якість коду
 
-Для виконання команд `Makefile` потрібен GNU Make.
+Запуск повного набору перевірок:
 
-**Встановлення у Windows**
+```bash
+make check
+```
 
-За наявності WinGet встановіть GNU Make:
+Окремий запуск E2E-тестів:
+
+```bash
+python -m playwright install chromium
+python -m pytest tests/e2e -v -o addopts=""
+```
+
+Основний CI workflow виконує статичний аналіз, перевірки архітектури та стандартні тести. Перевірки фронтенду виконуються окремим CI job, який запускає Stylelint та збірку CSS. Також CI перевіряє можливість збирання Docker-образу.
+
+Для локальної перевірки фронтенду:
+
+```bash
+npm ci
+npm run lint:scss
+npm run build:css
+```
+
+### GNU Make у Windows
+
+Для використання команд `Makefile` потрібен GNU Make. У Windows його можна встановити через WinGet:
 
 ```powershell
 winget install --id GnuWin32.Make --exact
@@ -154,19 +160,15 @@ winget install --id GnuWin32.Make --exact
 Get-Command make -ErrorAction SilentlyContinue
 ```
 
-Якщо PowerShell не знаходить `make`, знайдіть виконуваний файл:
-
-```powershell
-Get-ChildItem -Path $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter make.exe -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
-```
-
-Якщо файл знайдено, додайте його директорію до `PATH` поточної сесії PowerShell. Наприклад, якщо `make.exe` знаходиться в `C:\Program Files (x86)\GnuWin32\bin`:
+Якщо PowerShell не знаходить `make`, спочатку перевірте розташування `make.exe`. Якщо GNU Make встановлено в стандартну директорію GnuWin32, додайте її до `PATH` поточної сесії:
 
 ```powershell
 $env:Path = "C:\Program Files (x86)\GnuWin32\bin;$env:Path"
 ```
 
-**Примітка:** вкажіть власну директорію, якщо `make.exe` знаходиться в іншому місці. Зміна `PATH` через `$env:Path` діє лише в поточній сесії PowerShell.
+Якщо GNU Make встановлено в іншій директорії, вкажіть відповідний шлях.
+
+**Примітка:** ця зміна діє лише в поточній сесії PowerShell.
 
 Перевірте встановлення:
 
@@ -174,22 +176,22 @@ $env:Path = "C:\Program Files (x86)\GnuWin32\bin;$env:Path"
 make --version
 ```
 
-**Запуск повного набору перевірок**
+### Основні команди Makefile
 
-```bash
-make check
-```
+- `make install` — встановлення проєкту та залежностей розробки.
+- `make check` — повний набір перевірок якості та тестів.
+- `make test` — запуск основних тестів.
+- `make test-e2e` — запуск E2E-тестів.
+- `make migrate` — застосування міграцій бази даних.
+- `make docker-build` — збирання Docker-образу.
+- `make docker-up` — збирання образу та запуск контейнерів.
+- `make docker-down` — зупинка контейнерів.
 
-E2E-тести:
+### Production deployment
 
-```bash
-python -m playwright install chromium
-python -m pytest tests/e2e -v -o addopts=""
-```
+Production-версія ProcureStat розгортається на **Render** із використанням Docker. Для зберігання даних використовується PostgreSQL на Neon.
 
-Основний CI виконує статичний аналіз, перевірки архітектури та стандартні тести. E2E-тести запускаються в окремому workflow.
-
-Інші команди `Makefile`: `make install`, `make test`, `make test-e2e`, `make migrate`, `make docker-build`, `make docker-up`, `make docker-down`.
+Під час розгортання застосовуються міграції Alembic, налаштовується HTTPS та використовуються production-параметри середовища. Секретні значення зберігаються в змінних середовища платформи, а не в репозиторії.
 
 ---
 
@@ -199,21 +201,20 @@ python -m pytest tests/e2e -v -o addopts=""
 
 **ProcureStat** is a web-oriented information system for collecting, storing, monitoring, and analyzing Ukrainian public procurement data from the open Prozorro API and local files (`JSONL`, `CSV`). It combines a web interface, REST API, and CLI tools.
 
-**Live Demo:** https://procure-stat.onrender.com/
-
 ### Key Features
 
 - **Data ingestion:** Synchronous and asynchronous Prozorro API clients, pagination, retries, rate limiting, and file import.
-- **Web interface:** Dashboard, procurement catalog, search, filtering by company, category and amount, sorting, pagination, and analytics.
+- **Web interface:** Dashboard, procurement catalog, search, filtering, sorting, and analytics.
 - **User accounts:** Registration, authentication, profiles, watchlists, roles, and administration.
-- **Persistence:** SQLAlchemy, SQLite and PostgreSQL, Alembic, transactions, indexes, backup, and restore.
-- **Security:** Role-based authorization, CSRF protection, secure sessions, and protected administrative routes.
+- **Persistence:** SQLAlchemy, SQLite, Alembic, transactions, indexes, backup, and restore.
 - **Observability:** Structured JSON logs, sensitive-data redaction, and `X-Request-ID`.
 - **Quality:** Unit, integration, and E2E tests, Ruff, Mypy, Vulture, Import Linter, and GitHub Actions.
 
-### Architecture and Stack
+### Architecture and Technology Stack
 
-**Python 3.12+ · FastAPI · SQLAlchemy 2 · SQLite · PostgreSQL · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright**
+**Python 3.12+ · FastAPI · SQLAlchemy 2.0 · SQLite · Alembic · Pydantic · HTTPX · asyncio · Jinja2 · SCSS · JavaScript · pytest · Playwright**
+
+The project follows a layered architecture:
 
 - `domain` — business models, rules, and abstractions.
 - `services` — application logic and use cases.
@@ -240,12 +241,10 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -e ".[dev]"
-```
 
-Create `.env` from `.env.example`:
-
-```powershell
-Copy-Item .env.example .env
+# Create .env
+# Windows: Copy-Item .env.example .env
+# Linux/macOS: cp .env.example .env
 ```
 
 Generate a secret key:
@@ -254,22 +253,22 @@ Generate a secret key:
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Replace `SESSION_SECRET_KEY=change_me` in `.env` with the generated value. Keep `SESSION_HTTPS_ONLY=false` for local HTTP development.
+Replace `change_me` in `SESSION_SECRET_KEY` in `.env` with the generated value. Keep `SESSION_HTTPS_ONLY=false` for local HTTP development.
 
-Run migrations and start the application:
+Run database migrations and start the application:
 
 ```bash
 alembic upgrade head
 uvicorn procure_stat.app:app --reload
 ```
 
-Endpoints:
+Available endpoints:
 
 - `/` — Web UI.
-- `/docs` — Swagger API.
+- `/docs` — REST API documentation (Swagger).
 - `/health` — health check.
 
-CLI example:
+CLI example for local datasets:
 
 ```bash
 procure-stat data/large.jsonl --db data/procure_stat.db
@@ -277,9 +276,11 @@ procure-stat data/large.jsonl --db data/procure_stat.db
 
 ### Docker
 
-Requirements: Docker and Docker Compose v2.
+Requirements: Docker and Docker Compose.
 
-Create `.env` from `.env.example`, generate a secret key, and set `SESSION_SECRET_KEY`. Set `SESSION_HTTPS_ONLY=false` for local HTTP.
+Create `.env` from `.env.example`, generate a secret key using the command above, and set `SESSION_SECRET_KEY`. Use `SESSION_HTTPS_ONLY=false` for local HTTP development.
+
+Start the application:
 
 ```bash
 docker compose up -d --build
@@ -289,8 +290,9 @@ docker compose logs --tail 50 app
 
 Database migrations run automatically before the application starts.
 
-- Web UI: http://localhost:8000
-- Health check: http://localhost:8000/health
+- Web UI: `http://localhost:8000`
+- Health check: `http://localhost:8000/health`
+- REST API: `http://localhost:8000/docs`
 
 Stop the containers:
 
@@ -298,30 +300,38 @@ Stop the containers:
 docker compose down
 ```
 
-Data is persisted in the `procure-stat-data` volume. **`docker compose down -v` removes the volume and its data.**
+Data is persisted in the Docker volume `procure-stat-data`. **`docker compose down -v` removes the volume and its data.**
 
-### Production Deployment
-
-ProcureStat is deployed on **Render** with **Neon PostgreSQL**.
-
-- **Application hosting:** Render.
-- **Database hosting:** Neon PostgreSQL.
-- **Runtime:** Docker.
-- **Database migrations:** Alembic.
-- **Health check:** `/health`.
-- **HTTPS:** provided by the production platform.
-
-**Production URL:** https://procure-stat.onrender.com/
-
-Production configuration uses environment variables for PostgreSQL connectivity and secure session settings. Secrets are stored in Render environment settings and are not committed to the repository.
+For production, use HTTPS, set `SESSION_HTTPS_ONLY=true`, and keep secrets outside the repository.
 
 ### Testing and Code Quality
 
-GNU Make is required to run `Makefile` commands.
+Run the complete quality and test suite:
 
-**Installation on Windows**
+```bash
+make check
+```
 
-If WinGet is available, install GNU Make:
+Run E2E tests separately:
+
+```bash
+python -m playwright install chromium
+python -m pytest tests/e2e -v -o addopts=""
+```
+
+The main CI workflow runs static analysis, architecture checks, and standard tests. Frontend quality is checked in a separate CI job using Stylelint and CSS compilation. CI also verifies that the Docker image can be built.
+
+Run frontend checks locally:
+
+```bash
+npm ci
+npm run lint:scss
+npm run build:css
+```
+
+### GNU Make on Windows
+
+GNU Make is required to use the `Makefile` commands. On Windows, it can be installed using WinGet:
 
 ```powershell
 winget install --id GnuWin32.Make --exact
@@ -333,19 +343,15 @@ Check whether the `make` command is available:
 Get-Command make -ErrorAction SilentlyContinue
 ```
 
-If PowerShell cannot find `make`, locate the executable:
-
-```powershell
-Get-ChildItem -Path $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter make.exe -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
-```
-
-If the executable is found, add its directory to the `PATH` of the current PowerShell session. For example, if `make.exe` is located in `C:\Program Files (x86)\GnuWin32\bin`:
+If PowerShell cannot find `make`, first locate `make.exe`. If GNU Make is installed in the standard GnuWin32 directory, add it to the current session's `PATH`:
 
 ```powershell
 $env:Path = "C:\Program Files (x86)\GnuWin32\bin;$env:Path"
 ```
 
-**Note:** replace the example with your actual directory if `make.exe` is installed elsewhere. Changes made through `$env:Path` apply only to the current PowerShell session.
+If GNU Make is installed elsewhere, replace the example with the appropriate path.
+
+**Note:** this change applies only to the current PowerShell session.
 
 Verify the installation:
 
@@ -353,22 +359,22 @@ Verify the installation:
 make --version
 ```
 
-**Run the complete quality and test suite**
+### Main Makefile Commands
 
-```bash
-make check
-```
+- `make install` — install the project and development dependencies.
+- `make check` — run the complete quality and test checks.
+- `make test` — run the main test suite.
+- `make test-e2e` — run E2E tests.
+- `make migrate` — apply database migrations.
+- `make docker-build` — build the Docker image.
+- `make docker-up` — build the image and start the containers.
+- `make docker-down` — stop the containers.
 
-Run E2E tests:
+### Production Deployment
 
-```bash
-python -m playwright install chromium
-python -m pytest tests/e2e -v -o addopts=""
-```
+The production version of ProcureStat is deployed on **Render** using Docker. PostgreSQL database hosting is provided by Neon.
 
-The main CI workflow runs static analysis, architecture checks, and standard tests. E2E tests run in a separate workflow.
-
-Other `Makefile` targets: `make install`, `make test`, `make test-e2e`, `make migrate`, `make docker-build`, `make docker-up`, `make docker-down`.
+The deployment uses Alembic migrations, HTTPS, and production environment settings. Secret values are configured through the platform's environment variables and are not stored in the repository.
 
 ---
 

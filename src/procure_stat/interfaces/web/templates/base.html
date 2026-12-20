@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -16,47 +16,58 @@
             <span>ProcureStat</span>
         </a>
 
-        
-<div class="navigation-menu">
-    <button
-        class="navigation-toggle"
-        type="button"
-        aria-label="Toggle navigation"
-        aria-expanded="false"
-        aria-controls="main-navigation"
-    >
-        <span></span>
-        <span></span>
-        <span></span>
-    </button>
+        <div class="navigation-menu">
+            <button
+                class="navigation-toggle"
+                type="button"
+                aria-label="Toggle navigation"
+                aria-expanded="false"
+                aria-controls="main-navigation"
+            >
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
 
-    <nav class="navigation" id="main-navigation">
-        <div class="navigation-main">
-            <a href="/">Dashboard</a>
-            <a href="/tenders">Tenders</a>
-            <a href="/analytics">Analytics</a>
+            <nav class="navigation" id="main-navigation">
+                <div class="navigation-main">
+                    <a href="/">Dashboard</a>
+                    <a href="/tenders">Tenders</a>
+                    <a href="/analytics">Analytics</a>
+                </div>
+
+                <div class="navigation-account">
+                    {% if current_user is defined and current_user %}
+                        <span class="navigation-user">{{ current_user.email }}</span>
+
+                        {% if current_user.role == "admin" %}
+                            <span class="navigation-admin-badge">ADMIN</span>
+                        {% endif %}
+
+                        <a href="/profile">Profile</a>
+                        <a href="/watchlist">Watchlist</a>
+
+                        {% if current_user.role == "admin" %}
+                            <a href="/admin" class="navigation-admin-link">Admin</a>
+                        {% endif %}
+
+                        <form class="navigation-logout" action="/logout" method="post">
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ request.session.get('csrf_token', '') }}"
+                            >
+                            <button type="submit" class="navigation-logout-button">
+                                Logout
+                            </button>
+                        </form>
+                    {% else %}
+                        <a href="/login">Login</a>
+                        <a href="/register" class="navigation-register">Register</a>
+                    {% endif %}
+                </div>
+            </nav>
         </div>
-
-        <div class="navigation-account">
-            {% if current_user is defined and current_user %}
-                <span class="navigation-user">{{ current_user.email }}</span>
-                <a href="/profile">Profile</a>
-                <a href="/watchlist">Watchlist</a>
-                {% if current_user.role == "admin" %}
-                    <a href="/admin">Admin</a>
-                {% endif %}
-                <form class="navigation-logout" action="/logout" method="post">
-                    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf_token', '') }}">
-                    <button type="submit" class="navigation-logout-button">Logout</button>
-                </form>
-            {% else %}
-                <a href="/login">Login</a>
-                <a href="/register" class="navigation-register">Register</a>
-            {% endif %}
-        </div>
-    </nav>
-</div>
-
     </header>
 
     <main class="main">

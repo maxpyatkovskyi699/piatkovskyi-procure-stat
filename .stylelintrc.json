@@ -1,0 +1,7 @@
+{
+  "extends": ["stylelint-config-standard-scss"],
+  "ignoreFiles": ["**/static/css/**"],
+  "rules": {
+    "selector-class-pattern": null
+  }
+}

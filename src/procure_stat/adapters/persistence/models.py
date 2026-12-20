@@ -119,3 +119,27 @@ class WatchlistRow(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+
+class LoginAttemptRow(Base):
+    """ORM model for tracking failed login attempts."""
+
+    __tablename__ = "login_attempts"
+
+    email: Mapped[str] = mapped_column(String(254), primary_key=True)
+    failed_attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
+    locked_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )

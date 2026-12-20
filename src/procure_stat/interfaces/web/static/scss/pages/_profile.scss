@@ -1,0 +1,78 @@
+@use "../abstracts/variables" as *;
+
+// Profile information
+.profile-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 24px 0;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  background: $color-background;
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 14px 16px;
+    border-bottom: 1px solid $color-border;
+    color: $color-text-secondary;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  strong {
+    flex: 0 0 auto;
+    color: $color-text;
+    font-weight: 650;
+  }
+}
+
+.auth-card {
+  min-width: 0;
+
+  h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .auth-subtitle {
+    overflow-wrap: anywhere;
+  }
+}
+
+.profile-back-link {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  margin-top: 20px;
+  text-align: center;
+}
+
+// Phone
+@media (width <= 480px) {
+  .profile-details {
+    margin-block: 20px;
+
+    p {
+      padding: 12px;
+      font-size: 12px;
+    }
+  }
+
+  .auth-card {
+    padding: 24px 18px;
+  }
+}
+
+@media (width <= 360px) {
+  .profile-details strong {
+    flex-basis: 100%;
+  }
+}

@@ -172,27 +172,37 @@
         <a href="/tenders" class="text-link">View all</a>
     </div>
 
-    <div class="table-wrapper">
-        <table>
+    <div class="analytics-table-wrapper">
+        <table class="analytics-procurement-table">
+            <colgroup>
+                <col style="width: 38%;">
+                <col style="width: 22%;">
+                <col style="width: 22%;">
+                <col style="width: 18%;">
+            </colgroup>
             <thead>
                 <tr>
                     <th>Procurement</th>
                     <th>Company</th>
                     <th>Category</th>
-                    <th class="text-right">Amount</th>
+                    <th class="analytics-amount-cell">Amount</th>
                 </tr>
             </thead>
             <tbody>
                 {% for item in top_procurements %}
                 <tr>
-                    <td class="table-title">
+                    <td class="analytics-title-cell">
                         <a href="/tenders/{{ item.id }}" class="text-link">
                             {{ item.title }}
                         </a>
                     </td>
-                    <td>{{ item.company }}</td>
-                    <td>{{ item.category or "Uncategorized" }}</td>
-                    <td class="text-right amount-cell">
+                    <td class="analytics-company-cell">
+                        {{ item.company }}
+                    </td>
+                    <td class="analytics-category-cell">
+                        {{ item.category or "Uncategorized" }}
+                    </td>
+                    <td class="analytics-amount-cell">
                         {% if item.amount is not none %}
                             {{ "{:,.2f}".format(item.amount) }}
                         {% else %}

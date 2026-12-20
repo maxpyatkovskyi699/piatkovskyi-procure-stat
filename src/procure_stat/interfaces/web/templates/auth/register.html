@@ -1,4 +1,4 @@
-﻿
+
 {% extends "base.html" %}
 
 {% block title %}Create account | ProcureStat{% endblock %}
@@ -6,29 +6,157 @@
 {% block content %}
 <section class="auth-page">
     <div class="auth-card">
+        <p class="auth-eyebrow">JOIN PROCURESTAT</p>
+
         <h1>Create account</h1>
-        <p class="auth-subtitle">Create your ProcureStat account.</p>
+        <p class="auth-subtitle">
+            Create your account to access procurement insights and analytics.
+        </p>
 
         {% if error %}
         <div class="auth-error" role="alert">{{ error }}</div>
         {% endif %}
 
-        <form method="post" action="/register" class="auth-form">
+        <form
+            method="post"
+            action="/register"
+            class="auth-form"
+            data-validation="auth"
+            novalidate
+        >
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-            <label for="email">Email address</label>
-            <input id="email" name="email" type="email"
-                   maxlength="320" autocomplete="email" required>
+            <div class="auth-field">
+                <label for="email">Email address</label>
+                <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    maxlength="254"
+                    autocomplete="email"
+                    placeholder="you@example.com"
+                    value="{{ email or '' }}"
+                    data-validate="email"
+                    aria-describedby="email-error"
+                    required
+                >
+                <p
+                    class="auth-field-error"
+                    id="email-error"
+                    aria-live="polite"
+                    hidden
+                ></p>
+            </div>
 
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password"
-                   minlength="8" maxlength="128"
-                   autocomplete="new-password" required>
+            <div class="auth-field">
+                <label for="password">Password</label>
 
-            <label for="confirm_password">Confirm password</label>
-            <input id="confirm_password" name="confirm_password" type="password"
-                   minlength="8" maxlength="128"
-                   autocomplete="new-password" required>
+                <div class="auth-input-wrapper">
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        minlength="8"
+                        maxlength="128"
+                        autocomplete="new-password"
+                        placeholder="At least 8 characters"
+                        data-validate="password"
+                        aria-describedby="password-hint password-error password-counter"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-password-toggle="password"
+                        aria-label="Show password"
+                        aria-controls="password"
+                        aria-pressed="false"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                            <path class="password-eye-slash" d="M4 4 20 20"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="auth-password-meta">
+                    <p class="auth-field-hint" id="password-hint">
+                        Use between 8 and 128 characters.
+                    </p>
+                    <span
+                        class="password-counter"
+                        id="password-counter"
+                        data-password-counter="password"
+                        aria-live="polite"
+                    >0/128</span>
+                </div>
+
+                <p
+                    class="auth-field-error"
+                    id="password-error"
+                    aria-live="polite"
+                    hidden
+                ></p>
+            </div>
+
+            <div class="auth-field">
+                <label for="confirm-password">Confirm password</label>
+
+                <div class="auth-input-wrapper">
+                    <input
+                        id="confirm-password"
+                        name="confirm_password"
+                        type="password"
+                        minlength="8"
+                        maxlength="128"
+                        autocomplete="new-password"
+                        placeholder="Enter your password again"
+                        data-validate="confirm-password"
+                        aria-describedby="confirm-password-error"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-password-toggle="confirm-password"
+                        aria-label="Show password"
+                        aria-controls="confirm-password"
+                        aria-pressed="false"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                            <path class="password-eye-slash" d="M4 4 20 20"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <p
+                    class="auth-field-error"
+                    id="confirm-password-error"
+                    aria-live="polite"
+                    hidden
+                ></p>
+            </div>
 
             <button type="submit" class="button auth-submit">
                 Create account
@@ -41,4 +169,11 @@
         </p>
     </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script
+    src="{{ url_for('static', path='js/validation.js') }}"
+    defer
+></script>
 {% endblock %}

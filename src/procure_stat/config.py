@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     session_max_age: int = 43_200
     session_https_only: bool = False
 
+    # Login Security Settings
+    max_failed_login_attempts: int = Field(default=5, ge=1)
+    login_lock_duration_minutes: int = Field(default=5, ge=1)
+
     # Prozorro API Settings
     prozorro_api_base_url: HttpUrl = HttpUrl("https://public-api.prozorro.gov.ua/api/2.5")
     prozorro_timeout: float = Field(default=30.0, gt=0)

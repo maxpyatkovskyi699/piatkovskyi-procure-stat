@@ -7,8 +7,8 @@ on:
     branches: [main, master]
 
 jobs:
-  test:
-    name: Code Quality and Tests
+  backend-quality:
+    name: Backend Quality and Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -43,6 +43,29 @@ jobs:
 
       - name: Run tests with Pytest
         run: pytest tests --ignore=tests/e2e
+
+  frontend-quality:
+    name: Frontend Quality
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Lint SCSS
+        run: npm run lint:scss
+
+      - name: Build CSS
+        run: npm run build:css
 
   docker-build:
     name: Build Docker Image

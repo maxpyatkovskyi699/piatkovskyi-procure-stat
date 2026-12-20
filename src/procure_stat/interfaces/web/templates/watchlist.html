@@ -18,6 +18,8 @@
 </section>
 
 <section class="dashboard-panel tenders-panel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
     <div class="panel-heading">
         <div>
             <h2>Saved procurements</h2>
@@ -66,11 +68,7 @@
                                     method="post"
                                     action="/watchlist/{{ item.id }}/remove"
                                 >
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="{{ csrf_token }}"
-                                    >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <input
                                         type="hidden"
                                         name="return_to"

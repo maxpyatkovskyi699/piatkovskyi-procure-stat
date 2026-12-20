@@ -4,7 +4,18 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-width: 0;
   margin-bottom: 32px;
+
+  > div {
+    min-width: 0;
+  }
+
+  h1 {
+    overflow-wrap: anywhere;
+  }
 
   .eyebrow {
     margin-bottom: 10px;
@@ -17,6 +28,7 @@
   .subtitle {
     margin-bottom: 0;
     font-size: 15px;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -24,10 +36,12 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
+  min-width: 0;
   margin-bottom: 28px;
 }
 
 .stat-card {
+  min-width: 0;
   padding: 22px;
   border: 1px solid $color-border;
   border-radius: $radius-lg;
@@ -39,16 +53,20 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    min-width: 0;
   }
 
   &__label {
+    min-width: 0;
     color: $color-text-secondary;
     font-size: 13px;
     font-weight: 550;
+    overflow-wrap: anywhere;
   }
 
   &__icon {
     display: grid;
+    flex: 0 0 36px;
     width: 36px;
     height: 36px;
     place-items: center;
@@ -62,7 +80,7 @@
   &__value {
     margin: 20px 0 5px;
     color: $color-text;
-    font-size: clamp(24px, 2.5vw, 32px);
+    font-size: clamp(22px, 2.5vw, 32px);
     font-weight: 750;
     letter-spacing: -0.04em;
     overflow-wrap: anywhere;
@@ -72,6 +90,7 @@
     margin: 0;
     color: $color-text-muted;
     font-size: 12px;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -80,6 +99,7 @@
   grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
   gap: 20px;
   align-items: start;
+  min-width: 0;
 }
 
 .dashboard-panel {
@@ -95,17 +115,25 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
   margin-bottom: 22px;
+
+  > div {
+    min-width: 0;
+  }
 
   h2 {
     margin-bottom: 5px;
     font-size: 17px;
+    overflow-wrap: anywhere;
   }
 
   p {
     margin: 0;
     font-size: 12px;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -113,7 +141,8 @@
   color: $color-primary;
   font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 
   &:hover {
     color: $color-primary-dark;
@@ -121,10 +150,16 @@
 }
 
 .table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 table {
+  width: 100%;
   min-width: 600px;
 }
 
@@ -144,6 +179,7 @@ td {
 .table-title {
   max-width: 200px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .text-right {
@@ -159,6 +195,7 @@ td {
 .company-list {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .company-item {
@@ -166,6 +203,7 @@ td {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
   padding: 15px 0;
   border-bottom: 1px solid $color-border;
 
@@ -175,6 +213,7 @@ td {
 }
 
 .company-name {
+  min-width: 0;
   overflow-wrap: anywhere;
   color: $color-text;
   font-size: 13px;
@@ -183,6 +222,7 @@ td {
 
 .company-count {
   display: grid;
+  flex: 0 0 30px;
   min-width: 30px;
   height: 30px;
   place-items: center;
@@ -197,15 +237,18 @@ td {
   padding: 28px;
   color: $color-text-muted;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-summary {
   display: flex;
   justify-content: flex-end;
+  min-width: 0;
   margin-top: 20px;
 
   > div {
     min-width: 260px;
+    max-width: 100%;
     padding: 20px 24px;
     border: 1px solid $color-border;
     border-radius: $radius-lg;
@@ -223,30 +266,68 @@ td {
     color: $color-text;
     font-size: 24px;
     letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
   }
 }
 
-@media (max-width: 1050px) {
+// Tablet
+@media (width <= 1050px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .dashboard-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 480px) {
+// Phone
+@media (width <= 640px) {
+  .page-heading {
+    align-items: flex-start;
+    margin-bottom: 24px;
+
+    h1 {
+      font-size: 28px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+    }
+  }
+
   .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
 
   .stat-card {
     padding: 16px;
+
+    &__value {
+      margin-top: 14px;
+      font-size: clamp(20px, 6vw, 26px);
+    }
+
+    &__description {
+      font-size: 11px;
+    }
+  }
+
+  .dashboard-grid {
+    gap: 16px;
   }
 
   .dashboard-panel {
     padding: 16px;
+  }
+
+  .panel-heading {
+    margin-bottom: 16px;
+  }
+
+  .table-wrapper {
+    margin-inline: 0;
   }
 
   .dashboard-summary {
@@ -254,7 +335,32 @@ td {
 
     > div {
       width: 100%;
+      min-width: 0;
+      padding: 18px;
     }
+
+    strong {
+      font-size: 21px;
+    }
+  }
+
+  .company-item {
+    gap: 8px;
+  }
+}
+
+// Very narrow phones
+@media (width <= 360px) {
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stat-card {
+    padding: 16px;
+  }
+
+  .dashboard-panel {
+    padding: 14px;
   }
 }
 
@@ -309,7 +415,29 @@ td {
   font-weight: 600;
 }
 
-@media (max-width: 640px) {
+.company-count--amount {
+  display: block;
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 65%;
+  height: auto;
+  padding: 6px 10px;
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card__icon {
+  svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+  }
+}
+
+@media (width <= 640px) {
   .admin-inline-form {
     min-width: 180px;
     gap: 6px;

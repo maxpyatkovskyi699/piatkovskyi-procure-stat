@@ -10,7 +10,7 @@ from httpx import Response as HTTPXResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from procure_stat.adapters.persistence.models import UserRow
+from procure_stat.adapters.persistence.models import LoginAttemptRow, UserRow
 from procure_stat.adapters.persistence.user_repository import SqlUserRepository
 from procure_stat.app import app
 from procure_stat.interfaces.api.deps import get_session
@@ -254,3 +254,251 @@ def test_logout_clears_session(auth_client: TestClient) -> None:
 
     assert response.status_code == 303
     assert response.headers["location"] == "/"
+
+
+def test_four_failed_attempts_do_not_lock_login(
+    auth_client: TestClient,
+    db_session: Session,
+) -> None:
+    """Allows login requests until the fifth failed attempt."""
+    create_user(db_session)
+
+    page = auth_client.get("/login")
+    csrf_token = extract_csrf_token(page)
+
+    for _ in range(4):
+        response = auth_client.post(
+            "/login",
+            data={
+                "email": "test@example.com",
+                "password": "WrongPassword123",
+                "csrf_token": csrf_token,
+            },
+        )
+        assert response.status_code == 401
+
+    attempt = db_session.get(LoginAttemptRow, "test@example.com")
+
+    assert attempt is not None
+    assert attempt.failed_attempts == 4
+    assert attempt.locked_until is None
+
+
+def test_fifth_failed_attempt_returns_429(
+    auth_client: TestClient,
+    db_session: Session,
+) -> None:
+    """Returns HTTP 429 after the fifth failed login attempt."""
+    create_user(db_session)
+
+    page = auth_client.get("/login")
+    csrf_token = extract_csrf_token(page)
+
+    response: HTTPXResponse | None = None
+
+    for _ in range(5):
+        response = auth_client.post(
+            "/login",
+            data={
+                "email": "test@example.com",
+                "password": "WrongPassword123",
+                "csrf_token": csrf_token,
+            },
+        )
+
+    assert response is not None
+    assert response.status_code == 429
+    assert "Too many failed login attempts" in response.text
+
+    attempt = db_session.get(LoginAttemptRow, "test@example.com")
+
+    assert attempt is not None
+    assert attempt.failed_attempts == 5
+    assert attempt.locked_until is not None
+
+
+def test_correct_password_is_rejected_while_locked(
+    auth_client: TestClient,
+    db_session: Session,
+) -> None:
+    """Rejects correct credentials while the email is locked."""
+    create_user(db_session)
+
+    page = auth_client.get("/login")
+    csrf_token = extract_csrf_token(page)
+
+    for _ in range(5):
+        auth_client.post(
+            "/login",
+            data={
+                "email": "test@example.com",
+                "password": "WrongPassword123",
+                "csrf_token": csrf_token,
+            },
+        )
+
+    response = auth_client.post(
+        "/login",
+        data={
+            "email": "test@example.com",
+            "password": "StrongPassword123",
+            "csrf_token": csrf_token,
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 429
+    assert "Too many failed login attempts" in response.text
+
+
+def test_different_email_can_login_while_another_is_locked(
+    auth_client: TestClient,
+    db_session: Session,
+) -> None:
+    """Keeps login restrictions independent between email addresses."""
+    create_user(db_session)
+
+    service = AuthService(SqlUserRepository(db_session))
+    service.register("other@example.com", "OtherStrongPassword123")
+    db_session.commit()
+
+    page = auth_client.get("/login")
+    csrf_token = extract_csrf_token(page)
+
+    for _ in range(5):
+        auth_client.post(
+            "/login",
+            data={
+                "email": "test@example.com",
+                "password": "WrongPassword123",
+                "csrf_token": csrf_token,
+            },
+        )
+
+    response = auth_client.post(
+        "/login",
+        data={
+            "email": "other@example.com",
+            "password": "OtherStrongPassword123",
+            "csrf_token": csrf_token,
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+
+    first_attempt = db_session.get(LoginAttemptRow, "test@example.com")
+    second_attempt = db_session.get(LoginAttemptRow, "other@example.com")
+
+    assert first_attempt is not None
+    assert first_attempt.failed_attempts == 5
+    assert second_attempt is None
+
+
+def test_successful_login_resets_failed_attempts(
+    auth_client: TestClient,
+    db_session: Session,
+) -> None:
+    """Resets the failed-attempt counter after successful authentication."""
+    create_user(db_session)
+
+    page = auth_client.get("/login")
+    csrf_token = extract_csrf_token(page)
+
+    for _ in range(3):
+        response = auth_client.post(
+            "/login",
+            data={
+                "email": "test@example.com",
+                "password": "WrongPassword123",
+                "csrf_token": csrf_token,
+            },
+        )
+        assert response.status_code == 401
+
+    attempt = db_session.get(LoginAttemptRow, "test@example.com")
+    assert attempt is not None
+    assert attempt.failed_attempts == 3
+
+    response = auth_client.post(
+        "/login",
+        data={
+            "email": "test@example.com",
+            "password": "StrongPassword123",
+            "csrf_token": csrf_token,
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    assert db_session.get(LoginAttemptRow, "test@example.com") is None
+
+
+def test_unknown_email_attempts_are_counted(
+    auth_client: TestClient,
+    db_session: Session,
+) -> None:
+    """Counts failed attempts even when the email is not registered."""
+    page = auth_client.get("/login")
+    csrf_token = extract_csrf_token(page)
+
+    response: HTTPXResponse | None = None
+
+    for _ in range(5):
+        response = auth_client.post(
+            "/login",
+            data={
+                "email": "unknown@example.com",
+                "password": "WrongPassword123",
+                "csrf_token": csrf_token,
+            },
+        )
+
+    assert response is not None
+    assert response.status_code == 429
+
+    attempt = db_session.get(LoginAttemptRow, "unknown@example.com")
+
+    assert attempt is not None
+    assert attempt.failed_attempts == 5
+    assert attempt.locked_until is not None
+
+
+def test_registration_is_not_affected_by_login_lock(
+    auth_client: TestClient,
+    db_session: Session,
+) -> None:
+    """Keeps registration available when an email is locked for login."""
+    create_user(db_session)
+
+    login_page = auth_client.get("/login")
+    login_csrf = extract_csrf_token(login_page)
+
+    for _ in range(5):
+        auth_client.post(
+            "/login",
+            data={
+                "email": "test@example.com",
+                "password": "WrongPassword123",
+                "csrf_token": login_csrf,
+            },
+        )
+
+    register_page = auth_client.get("/register")
+    register_csrf = extract_csrf_token(register_page)
+
+    response = auth_client.post(
+        "/register",
+        data={
+            "email": "new@example.com",
+            "password": "StrongPassword123",
+            "confirm_password": "StrongPassword123",
+            "csrf_token": register_csrf,
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+
+    user = db_session.scalar(select(UserRow).where(UserRow.email == "new@example.com"))
+    assert user is not None
