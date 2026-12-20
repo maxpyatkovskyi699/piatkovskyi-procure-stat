@@ -48,20 +48,22 @@ class ProcurementRepository(ProcurementSink, Protocol):
 
     def search(
         self,
+        procurement: str | None = None,
         company: str | None = None,
         category: str | None = None,
         min_amount: float | None = None,
         max_amount: float | None = None,
-        sort_by: Literal["id", "amount"] = "id",
+        sort_by: Literal["id", "amount", "title"] = "id",
         sort_order: Literal["asc", "desc"] = "asc",
         limit: int = 20,
         offset: int = 0,
     ) -> list[ProcurementRecord]:
-        """Searches records using filters, sorting, limit, and offset."""
+        """Searches records using text filters, sorting, limit, and offset."""
         ...
 
     def count_matching(
         self,
+        procurement: str | None = None,
         company: str | None = None,
         category: str | None = None,
         min_amount: float | None = None,

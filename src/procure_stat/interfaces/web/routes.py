@@ -26,6 +26,16 @@ templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
 router = APIRouter()
 
 
+def normalize_search_query(value: str | None) -> str | None:
+    """Normalizes a search query by removing redundant whitespace."""
+    if value is None:
+        return None
+
+    normalized = " ".join(value.split())
+
+    return normalized or None
+
+
 def parse_optional_amount(
     value: str | None,
     parameter_name: str,
@@ -55,7 +65,7 @@ def parse_optional_amount(
     if not decimal_amount.is_finite() or decimal_amount < 0:
         raise HTTPException(
             status_code=422,
-            detail=f"{parameter_name} must be a finite non-negative number",
+            detail=(f"{parameter_name} must be a finite non-negative number"),
         )
 
     amount = float(decimal_amount)
@@ -63,7 +73,7 @@ def parse_optional_amount(
     if not math.isfinite(amount):
         raise HTTPException(
             status_code=422,
-            detail=f"{parameter_name} must be a finite non-negative number",
+            detail=(f"{parameter_name} must be a finite non-negative number"),
         )
 
     return amount
@@ -111,21 +121,35 @@ def tenders(
         UserRecord | None,
         Depends(get_optional_current_user),
     ],
+    procurement: Annotated[str | None, Query()] = None,
     company: Annotated[str | None, Query()] = None,
     category: Annotated[str | None, Query()] = None,
     min_amount: Annotated[str | None, Query()] = None,
     max_amount: Annotated[str | None, Query()] = None,
-    sort_by: Annotated[Literal["id", "amount"], Query()] = "amount",
-    sort_order: Annotated[Literal["asc", "desc"], Query()] = "desc",
+    sort_by: Annotated[
+        Literal["id", "amount", "title"],
+        Query(),
+    ] = "amount",
+    sort_order: Annotated[
+        Literal["asc", "desc"],
+        Query(),
+    ] = "desc",
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> Response:
     """Renders a filtered and paginated list of procurements."""
-    company = (company.strip() or None) if company is not None else None
-    category = (category.strip() or None) if category is not None else None
+    procurement = normalize_search_query(procurement)
+    company = normalize_search_query(company)
+    category = normalize_search_query(category)
 
-    parsed_min_amount = parse_optional_amount(min_amount, "min_amount")
-    parsed_max_amount = parse_optional_amount(max_amount, "max_amount")
+    parsed_min_amount = parse_optional_amount(
+        min_amount,
+        "min_amount",
+    )
+    parsed_max_amount = parse_optional_amount(
+        max_amount,
+        "max_amount",
+    )
 
     if (
         parsed_min_amount is not None
@@ -140,6 +164,7 @@ def tenders(
     offset = (page - 1) * page_size
 
     items = repo.search(
+        procurement=procurement,
         company=company,
         category=category,
         min_amount=parsed_min_amount,
@@ -163,6 +188,7 @@ def tenders(
         return_to += f"?{request.url.query}"
 
     total = repo.count_matching(
+        procurement=procurement,
         company=company,
         category=category,
         min_amount=parsed_min_amount,
@@ -174,6 +200,7 @@ def tenders(
     filter_params = {
         key: value
         for key, value in {
+            "procurement": procurement,
             "company": company,
             "category": category,
             "min_amount": parsed_min_amount,
@@ -186,11 +213,23 @@ def tenders(
     }
 
     previous_url = (
-        str(request.url.include_query_params(**filter_params, page=page - 1)) if page > 1 else None
+        str(
+            request.url.include_query_params(
+                **filter_params,
+                page=page - 1,
+            )
+        )
+        if page > 1
+        else None
     )
 
     next_url = (
-        str(request.url.include_query_params(**filter_params, page=page + 1))
+        str(
+            request.url.include_query_params(
+                **filter_params,
+                page=page + 1,
+            )
+        )
         if page < total_pages
         else None
     )
@@ -209,6 +248,7 @@ def tenders(
         "total_pages": total_pages,
         "start_index": offset + 1 if total else 0,
         "end_index": min(offset + len(items), total),
+        "procurement": procurement or "",
         "company": company or "",
         "category": category or "",
         "min_amount": parsed_min_amount,
@@ -241,7 +281,10 @@ def tender_detail(
     item = repo.get(record_id)
 
     if item is None:
-        raise HTTPException(status_code=404, detail="Procurement not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Procurement not found",
+        )
 
     is_saved = False
     csrf_token = ""

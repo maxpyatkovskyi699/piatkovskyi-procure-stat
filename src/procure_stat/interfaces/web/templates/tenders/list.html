@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}Tenders | ProcureStat{% endblock %}
@@ -17,120 +18,155 @@
     <div class="panel-heading">
         <div>
             <h2>Procurement Records</h2>
-            <p>{{ total }} records found</p>
         </div>
     </div>
 
     <form method="get" action="/tenders" class="filters-form">
-        <div class="filter-field">
-            <label for="company">Company</label>
-            <input
-                type="text"
-                id="company"
-                name="company"
-                value="{{ company }}"
-                placeholder="Enter company name"
-            >
-            <small>Exact company match</small>
-        </div>
 
-        <div class="filter-field">
-            <label for="category">Category</label>
-            <input
-                type="text"
-                id="category"
-                name="category"
-                value="{{ category }}"
-                placeholder="Enter category"
-            >
-        </div>
-
-        <div class="filter-field">
-            <label for="min_amount">Minimum amount</label>
-            <input
-                type="text"
-                id="min_amount"
-                name="min_amount"
-                inputmode="decimal"
-                autocomplete="off"
-                value="{{ min_amount if min_amount is not none else '' }}"
-                placeholder="0.00 or 0,00"
-            >
-        </div>
-
-        <div class="filter-field">
-            <label for="max_amount">Maximum amount</label>
-            <input
-                type="text"
-                id="max_amount"
-                name="max_amount"
-                inputmode="decimal"
-                autocomplete="off"
-                value="{{ max_amount if max_amount is not none else '' }}"
-                placeholder="No limit"
-            >
-        </div>
-
-        <div class="filter-field">
-            <label for="sort_by">Sort by</label>
-            <select id="sort_by" name="sort_by">
-                <option
-                    value="amount"
-                    {% if sort_by == "amount" %}selected{% endif %}
+        <!-- Search and filters -->
+        <div class="filter-grid">
+            <div class="filter-field">
+                <label for="procurement">Procurement</label>
+                <input
+                    type="text"
+                    id="procurement"
+                    name="procurement"
+                    value="{{ procurement }}"
+                    placeholder="Title keywords..."
                 >
-                    Amount
-                </option>
-                <option
-                    value="id"
-                    {% if sort_by == "id" %}selected{% endif %}
-                >
-                    Record ID
-                </option>
-            </select>
-        </div>
+            </div>
 
-        <div class="filter-field">
-            <label for="sort_order">Order</label>
-            <select id="sort_order" name="sort_order">
-                <option
-                    value="desc"
-                    {% if sort_order == "desc" %}selected{% endif %}
+            <div class="filter-field">
+                <label for="company">Company</label>
+                <input
+                    type="text"
+                    id="company"
+                    name="company"
+                    value="{{ company }}"
+                    placeholder="Company name..."
                 >
-                    Descending
-                </option>
-                <option
-                    value="asc"
-                    {% if sort_order == "asc" %}selected{% endif %}
-                >
-                    Ascending
-                </option>
-            </select>
-        </div>
+            </div>
 
-        <div class="filter-field">
-            <label for="page_size">Rows per page</label>
-            <select id="page_size" name="page_size">
-                {% for size in [10, 20, 50, 100] %}
-                    <option
-                        value="{{ size }}"
-                        {% if page_size == size %}selected{% endif %}
+            <div class="filter-field">
+                <label for="category">Category</label>
+                <input
+                    type="text"
+                    id="category"
+                    name="category"
+                    value="{{ category }}"
+                    placeholder="Category..."
+                >
+            </div>
+
+            <div class="filter-field">
+                <label for="min_amount">Amount range</label>
+                <div class="amount-range">
+                    <input
+                        type="text"
+                        id="min_amount"
+                        name="min_amount"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        value="{{ min_amount if min_amount is not none else '' }}"
+                        placeholder="Min"
+                        aria-label="Minimum amount"
                     >
-                        {{ size }}
-                    </option>
-                {% endfor %}
-            </select>
+                    <input
+                        type="text"
+                        id="max_amount"
+                        name="max_amount"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        value="{{ max_amount if max_amount is not none else '' }}"
+                        placeholder="Max"
+                        aria-label="Maximum amount"
+                    >
+                </div>
+            </div>
         </div>
 
+        <!-- Filter actions -->
         <div class="filter-actions">
+            {% if procurement or company or category
+                or min_amount is not none or max_amount is not none %}
+                <a href="/tenders" class="button button--secondary">
+                    Reset filters
+                </a>
+            {% endif %}
+
             <button type="submit" class="button button--primary">
                 Apply filters
             </button>
-            <a href="/tenders" class="button button--secondary">
-                Reset
-            </a>
+        </div>
+
+        <!-- Table controls -->
+        <div class="table-toolbar">
+            <div class="table-toolbar-results">
+                <strong>{{ total }}</strong>
+                <span>records found</span>
+            </div>
+
+            <div class="table-controls">
+                <div class="table-control">
+                    <label for="sort_by">Sort by</label>
+                    <select id="sort_by" name="sort_by">
+                        <option
+                            value="amount"
+                            {% if sort_by == "amount" %}selected{% endif %}
+                        >
+                            Amount
+                        </option>
+                        <option
+                            value="title"
+                            {% if sort_by == "title" %}selected{% endif %}
+                        >
+                            Procurement title
+                        </option>
+                        <option
+                            value="id"
+                            {% if sort_by == "id" %}selected{% endif %}
+                        >
+                            Record ID
+                        </option>
+                    </select>
+                </div>
+
+                <div class="table-control">
+                    <label for="sort_order">Order</label>
+                    <select id="sort_order" name="sort_order">
+                        <option
+                            value="desc"
+                            {% if sort_order == "desc" %}selected{% endif %}
+                        >
+                            Descending
+                        </option>
+                        <option
+                            value="asc"
+                            {% if sort_order == "asc" %}selected{% endif %}
+                        >
+                            Ascending
+                        </option>
+                    </select>
+                </div>
+
+                <div class="table-control">
+                    <label for="page_size">Rows</label>
+                    <select id="page_size" name="page_size">
+                        {% for size in [10, 20, 50, 100] %}
+                            <option
+                                value="{{ size }}"
+                                {% if page_size == size %}selected{% endif %}
+                            >
+                                {{ size }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
         </div>
     </form>
 
+    <!-- Procurement results -->
     <div class="table-wrapper">
         <table>
             <thead>
@@ -229,6 +265,7 @@
         </table>
     </div>
 
+    <!-- Pagination -->
     <div class="pagination">
         <div class="pagination-info">
             Showing {{ start_index }}–{{ end_index }} of {{ total }} records

@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Iterable
 from typing import Any, Literal, cast
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, and_, case, func, select
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import CursorResult
@@ -20,7 +20,6 @@ def _to_row(procurement: Procurement) -> dict[str, Any]:
     if procurement and procurement.id:
         row_id = str(procurement.id)
     else:
-        # Construct a stable, unique key string from the object's available fields for uuid5
         unique_string = (
             f"{getattr(procurement, 'title', '')}_"
             f"{getattr(procurement, 'company', '')}_"
@@ -49,7 +48,59 @@ def _to_record(row: ProcurementRow) -> ProcurementRecord:
     )
 
 
+def _normalize_query(value: str | None) -> str | None:
+    """Normalizes a search query by removing redundant whitespace."""
+    if value is None:
+        return None
+
+    normalized = " ".join(value.split())
+
+    return normalized or None
+
+
+def _search_condition(
+    column: Any,
+    query: str | None,
+) -> ColumnElement[bool] | None:
+    """Builds a case-insensitive partial-match condition for every query token."""
+    normalized = _normalize_query(query)
+
+    if normalized is None:
+        return None
+
+    tokens = normalized.split()
+
+    conditions: list[ColumnElement[bool]] = []
+
+    for token in tokens:
+        escaped_token = token.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+        conditions.append(column.ilike(f"%{escaped_token}%", escape="\\"))
+
+    return and_(*conditions)
+
+
+def _relevance_score(
+    column: Any,
+    query: str | None,
+) -> ColumnElement[int]:
+    """Calculates a relevance score for matching records."""
+    normalized = _normalize_query(query)
+
+    if normalized is None:
+        return case((column.is_not(None), 0), else_=0)
+
+    phrase = normalized.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+    return case(
+        (func.lower(column) == normalized.lower(), 3),
+        (func.lower(column).like(f"{phrase.lower()}%", escape="\\"), 2),
+        else_=1,
+    )
+
+
 def _filters(
+    procurement: str | None = None,
     company: str | None = None,
     category: str | None = None,
     min_amount: float | None = None,
@@ -58,11 +109,26 @@ def _filters(
     """Builds shared filter conditions for procurement retrieval and counting."""
     conditions: list[ColumnElement[bool]] = []
 
-    if company is not None:
-        conditions.append(ProcurementRow.company == company)
+    procurement_condition = _search_condition(
+        ProcurementRow.title,
+        procurement,
+    )
+    if procurement_condition is not None:
+        conditions.append(procurement_condition)
 
-    if category is not None:
-        conditions.append(ProcurementRow.category == category)
+    company_condition = _search_condition(
+        ProcurementRow.company,
+        company,
+    )
+    if company_condition is not None:
+        conditions.append(company_condition)
+
+    category_condition = _search_condition(
+        ProcurementRow.category,
+        category,
+    )
+    if category_condition is not None:
+        conditions.append(category_condition)
 
     if min_amount is not None:
         conditions.append(ProcurementRow.amount >= min_amount)
@@ -74,7 +140,7 @@ def _filters(
 
 
 class SqlProcurementRepository:
-    """SQLAlchemy procurement repository for reading, searching, aggregation, and writing to SQLite."""
+    """SQLAlchemy procurement repository for reading, searching, aggregation, and writing."""
 
     def __init__(self, session: Session, batch_size: int = 1000) -> None:
         """Initializes the repository with a SQLAlchemy session and batch size for bulk writes."""
@@ -114,24 +180,25 @@ class SqlProcurementRepository:
 
     def search(
         self,
+        procurement: str | None = None,
         company: str | None = None,
         category: str | None = None,
         min_amount: float | None = None,
         max_amount: float | None = None,
-        sort_by: Literal["id", "amount"] = "id",
+        sort_by: Literal["id", "amount", "title"] = "id",
         sort_order: Literal["asc", "desc"] = "asc",
         limit: int = 20,
         offset: int = 0,
     ) -> list[ProcurementRecord]:
-        """Returns a filtered, sorted, and paginated page of records."""
+        """Returns a filtered, relevance-ranked, sorted, and paginated page of records."""
         if limit < 1:
             raise ValueError("limit has to be >= 1")
 
         if offset < 0:
             raise ValueError("offset has to be >= 0")
 
-        if sort_by not in {"id", "amount"}:
-            raise ValueError("sort_by must be 'id' or 'amount'")
+        if sort_by not in {"id", "amount", "title"}:
+            raise ValueError("sort_by must be 'id', 'amount', or 'title'")
 
         if sort_order not in {"asc", "desc"}:
             raise ValueError("sort_order must be 'asc' or 'desc'")
@@ -142,6 +209,7 @@ class SqlProcurementRepository:
         statement = select(ProcurementRow)
 
         for condition in _filters(
+            procurement=procurement,
             company=company,
             category=category,
             min_amount=min_amount,
@@ -149,17 +217,46 @@ class SqlProcurementRepository:
         ):
             statement = statement.where(condition)
 
-        column = ProcurementRow.amount if sort_by == "amount" else ProcurementRow.id
+        ordering_direction = (
+            ProcurementRow.title.asc() if sort_order == "asc" else ProcurementRow.title.desc()
+        )
 
-        ordering = column.asc() if sort_order == "asc" else column.desc()
-
-        if sort_by == "amount":
+        if sort_by == "title":
             statement = statement.order_by(
-                ordering.nulls_last(),
+                ordering_direction,
                 ProcurementRow.id.asc(),
             )
+
+        elif sort_by == "amount":
+            amount_ordering = (
+                ProcurementRow.amount.asc() if sort_order == "asc" else ProcurementRow.amount.desc()
+            )
+
+            statement = statement.order_by(
+                amount_ordering.nulls_last(),
+                ProcurementRow.id.asc(),
+            )
+
         else:
-            statement = statement.order_by(ordering)
+            relevance = (
+                _relevance_score(ProcurementRow.title, procurement)
+                + _relevance_score(ProcurementRow.company, company)
+                + _relevance_score(ProcurementRow.category, category)
+            )
+
+            has_text_search = any(
+                _normalize_query(value) is not None for value in (procurement, company, category)
+            )
+
+            if has_text_search:
+                statement = statement.order_by(
+                    relevance.desc(),
+                    ProcurementRow.id.asc(),
+                )
+            else:
+                statement = statement.order_by(
+                    ProcurementRow.id.asc() if sort_order == "asc" else ProcurementRow.id.desc()
+                )
 
         rows = self._session.scalars(statement.limit(limit).offset(offset)).all()
 
@@ -167,18 +264,20 @@ class SqlProcurementRepository:
 
     def count_matching(
         self,
+        procurement: str | None = None,
         company: str | None = None,
         category: str | None = None,
         min_amount: float | None = None,
         max_amount: float | None = None,
     ) -> int:
-        """Counts records using the same filtering conditions."""
+        """Counts records using the same filtering conditions as search."""
         if min_amount is not None and max_amount is not None and min_amount > max_amount:
             raise ValueError("min_amount cannot exceed max_amount")
 
         statement = select(func.count(ProcurementRow.id))
 
         for condition in _filters(
+            procurement=procurement,
             company=company,
             category=category,
             min_amount=min_amount,
@@ -201,7 +300,7 @@ class SqlProcurementRepository:
         return [row.to_domain() for row in rows]
 
     def add_many(self, records: Iterable[Procurement]) -> int:
-        """Writes records in batches; repeated execution does not create duplicates (using merge)."""
+        """Writes records in batches; repeated execution does not create duplicates."""
         written = 0
         batch: list[dict[str, Any]] = []
 
@@ -218,7 +317,7 @@ class SqlProcurementRepository:
         return written
 
     def add_many_fast(self, records: Iterable[Procurement]) -> int:
-        """Fast bulk batch insertion without individual SELECT queries (approximately 20 times faster)."""
+        """Fast bulk batch insertion without individual SELECT queries."""
         written = 0
         batch: list[dict[str, Any]] = []
 

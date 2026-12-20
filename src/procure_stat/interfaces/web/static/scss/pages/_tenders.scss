@@ -1,77 +1,15 @@
 @use "../abstracts/variables" as *;
 
-// Shared layout for Tenders and Watchlist
+// Main panel
 .tenders-panel {
   min-width: 0;
   width: 100%;
-}
 
-.tenders-panel > .panel-heading {
-  align-items: center;
-}
-
-// Filters
-.filters-form {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  min-width: 0;
-  margin-bottom: 24px;
-}
-
-.filter-field {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 6px;
-
-  label {
-    color: $color-text-secondary;
-    font-size: 12px;
-    font-weight: 650;
+  > .panel-heading {
+    align-items: center;
+    margin-bottom: 20px;
   }
 
-  input,
-  select {
-    width: 100%;
-    min-width: 0;
-    min-height: 40px;
-    padding: 9px 11px;
-    border: 1px solid $color-border;
-    border-radius: $radius-md;
-    background: $color-surface;
-    color: $color-text;
-    font: inherit;
-    font-size: 13px;
-
-    &:focus {
-      border-color: $color-primary;
-      outline: 2px solid $color-primary-light;
-      outline-offset: 1px;
-    }
-  }
-
-  small {
-    color: $color-text-muted;
-    font-size: 11px;
-  }
-}
-
-.filter-actions {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
-  grid-column: 1 / -1;
-
-  .button {
-    min-width: 120px;
-    justify-content: center;
-  }
-}
-
-// Tables
-.tenders-panel {
   .table-wrapper {
     width: 100%;
     max-width: 100%;
@@ -110,6 +48,175 @@
 
   td .button {
     white-space: nowrap;
+  }
+}
+
+// Search and filters
+.filters-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  margin-bottom: 20px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 7px;
+
+  > label {
+    color: $color-text-secondary;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.025em;
+  }
+
+  input,
+  select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    background: $color-surface;
+    color: $color-text;
+    font: inherit;
+    font-size: 13px;
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
+
+    &::placeholder {
+      color: $color-text-muted;
+      opacity: 0.85;
+    }
+
+    &:hover {
+      border-color: $color-text-muted;
+    }
+
+    &:focus {
+      border-color: $color-primary;
+      outline: none;
+      box-shadow: 0 0 0 3px $color-primary-light;
+    }
+  }
+
+  select {
+    cursor: pointer;
+  }
+}
+
+// Compact amount range
+.amount-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+
+  input {
+    min-width: 0;
+  }
+}
+
+// Filter actions
+.filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  .button {
+    min-width: 120px;
+    justify-content: center;
+  }
+}
+
+// Table toolbar
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px 0;
+  border-top: 1px solid $color-border;
+  border-bottom: 1px solid $color-border;
+}
+
+.table-toolbar-results {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: $color-text-secondary;
+  font-size: 13px;
+  white-space: nowrap;
+
+  strong {
+    color: $color-text;
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.table-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  min-width: 0;
+}
+
+.table-control {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+
+  label {
+    color: $color-text-secondary;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  select {
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 28px 7px 10px;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    background: $color-surface;
+    color: $color-text;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
+
+    &:hover {
+      border-color: $color-text-muted;
+    }
+
+    &:focus {
+      border-color: $color-primary;
+      outline: none;
+      box-shadow: 0 0 0 3px $color-primary-light;
+    }
   }
 }
 
@@ -175,8 +282,16 @@
 
 // Tablet
 @media (width <= 1050px) {
-  .filters-form {
+  .filter-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .table-toolbar {
+    align-items: flex-start;
+  }
+
+  .table-controls {
+    justify-content: flex-start;
   }
 
   .pagination {
@@ -190,10 +305,14 @@
     padding: 16px;
   }
 
-  .filters-form {
+  .filter-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-    margin-bottom: 20px;
+  }
+
+  .filters-form {
+    gap: 16px;
+    margin-bottom: 18px;
   }
 
   .filter-actions {
@@ -206,6 +325,33 @@
       min-width: 0;
       padding-inline: 10px;
       text-align: center;
+    }
+  }
+
+  .table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 14px 0;
+  }
+
+  .table-toolbar-results {
+    font-size: 12px;
+  }
+
+  .table-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .table-control {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+
+    select {
+      width: 100%;
     }
   }
 
@@ -246,6 +392,10 @@
 // Very narrow phones
 @media (width <= 360px) {
   .filter-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table-controls {
     grid-template-columns: minmax(0, 1fr);
   }
 

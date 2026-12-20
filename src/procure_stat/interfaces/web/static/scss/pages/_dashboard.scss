@@ -73,8 +73,13 @@
     border-radius: $radius-md;
     background: $color-primary-light;
     color: $color-primary;
-    font-size: 16px;
-    font-weight: 700;
+
+    svg {
+      display: block;
+      width: 21px;
+      height: 21px;
+      flex-shrink: 0;
+    }
   }
 
   &__value {
@@ -427,14 +432,6 @@ td {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.stat-card__icon {
-  svg {
-    width: 19px;
-    height: 19px;
-    flex-shrink: 0;
-  }
 }
 
 @media (width <= 640px) {
