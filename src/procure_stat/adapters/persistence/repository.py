@@ -285,7 +285,31 @@ class SqlProcurementRepository:
 
         return [row.to_domain() for row in rows]
 
-    def top_companies(self, limit: int = 5) -> list[tuple[str, int]]:
+    def top_categories(self, limit: int = 10) -> list[tuple[str, int]]:
+        """Returns the top categories ranked by the number of procurements."""
+        rows = list(
+            self._session.execute(
+                select(
+                    ProcurementRow.category,
+                    func.count().label("n"),
+                )
+                .where(ProcurementRow.category.is_not(None))
+                .group_by(ProcurementRow.category)
+                .order_by(
+                    func.count().desc(),
+                    ProcurementRow.category.asc(),
+                )
+                .limit(limit)
+            ).all()
+        )
+
+        return [
+            (str(category), int(n))
+            for category, n in rows
+            if category is not None and n is not None
+        ]
+
+    def top_companies(self, limit: int = 10) -> list[tuple[str, int]]:
         """Returns the top companies ranked by the number of procurements."""
         rows = list(
             self._session.execute(
@@ -293,8 +317,12 @@ class SqlProcurementRepository:
                     ProcurementRow.company,
                     func.count().label("n"),
                 )
+                .where(ProcurementRow.company.is_not(None))
                 .group_by(ProcurementRow.company)
-                .order_by(func.count().desc())
+                .order_by(
+                    func.count().desc(),
+                    ProcurementRow.company.asc(),
+                )
                 .limit(limit)
             ).all()
         )

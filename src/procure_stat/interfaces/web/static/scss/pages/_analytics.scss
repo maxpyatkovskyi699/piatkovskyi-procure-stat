@@ -1,0 +1,108 @@
+@use "../abstracts/variables" as *;
+
+.analytics-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-bottom: 28px;
+  align-items: stretch;
+}
+
+.analytics-chart-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.analytics-chart-container {
+  position: relative;
+  width: 100%;
+  height: 340px;
+  min-height: 280px;
+
+  &--doughnut {
+    height: 340px;
+  }
+
+  canvas {
+    max-width: 100%;
+  }
+}
+
+.analytics-grid {
+  margin-top: 24px;
+  margin-bottom: 28px;
+}
+
+.analytics-company {
+  padding: 15px 0;
+  border-bottom: 1px solid $color-border;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  .company-item {
+    padding: 0 0 10px;
+    border-bottom: 0;
+  }
+}
+
+.analytics-bar {
+  width: 100%;
+  height: 7px;
+  margin-top: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: $color-background;
+}
+
+.analytics-bar__fill {
+  width: var(--fill-width, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: $color-primary;
+  transition: width 0.3s ease;
+}
+
+.analytics-percentage {
+  display: block;
+  margin-top: 7px;
+  color: $color-text-muted;
+  font-size: 11px;
+}
+
+.analytics-table-panel {
+  margin-top: 24px;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 1050px) {
+  .analytics-charts {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-chart-container {
+    height: 320px;
+  }
+}
+
+@media (max-width: 640px) {
+  .analytics-grid,
+  .analytics-table-panel {
+    margin-top: 16px;
+  }
+
+  .analytics-company {
+    padding: 10px 0;
+  }
+
+  .analytics-chart-container {
+    height: 280px;
+    min-height: 240px;
+  }
+
+  .analytics-chart-container--doughnut {
+    height: 300px;
+  }
+}
