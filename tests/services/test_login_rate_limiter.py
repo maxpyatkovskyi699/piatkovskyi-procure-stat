@@ -7,6 +7,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy.orm import Session
 
+from procure_stat.adapters.persistence.login_attempt_repository import (
+    SqlLoginAttemptRepository,
+)
 from procure_stat.adapters.persistence.models import LoginAttemptRow
 from procure_stat.services.login_rate_limiter import LoginRateLimiter
 
@@ -21,7 +24,7 @@ def clock() -> list[datetime]:
 def limiter(session: Session, clock: list[datetime]) -> LoginRateLimiter:
     """Creates a login rate limiter using the test database and clock."""
     return LoginRateLimiter(
-        session=session,
+        repository=SqlLoginAttemptRepository(session),
         max_attempts=5,
         lock_duration_minutes=5,
         clock=lambda: clock[0],

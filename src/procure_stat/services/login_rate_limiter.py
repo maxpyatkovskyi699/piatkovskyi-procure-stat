@@ -4,11 +4,32 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Protocol
 
-from sqlalchemy.orm import Session
 
-from procure_stat.adapters.persistence.models import LoginAttemptRow
+@dataclass(slots=True)
+class LoginAttempt:
+    """Represents failed login attempts for a normalized email address."""
+
+    email: str
+    failed_attempts: int
+    locked_until: datetime | None
+    updated_at: datetime
+
+
+class LoginAttemptRepository(Protocol):
+    """Defines persistence operations required by the login rate limiter."""
+
+    def get(self, email: str) -> LoginAttempt | None:
+        """Returns an attempt record by normalized email."""
+
+    def save(self, attempt: LoginAttempt) -> None:
+        """Creates or updates an attempt record."""
+
+    def delete(self, email: str) -> None:
+        """Deletes an attempt record by normalized email."""
 
 
 class LoginRateLimiter:
@@ -16,12 +37,12 @@ class LoginRateLimiter:
 
     def __init__(
         self,
-        session: Session,
+        repository: LoginAttemptRepository,
         max_attempts: int = 5,
         lock_duration_minutes: int = 5,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
-        self.session = session
+        self.repository = repository
         self.max_attempts = max_attempts
         self.lock_duration = timedelta(minutes=lock_duration_minutes)
         self._clock = clock if clock is not None else lambda: datetime.now(UTC)
@@ -29,7 +50,7 @@ class LoginRateLimiter:
     def is_locked(self, email: str) -> bool:
         """Checks whether login attempts for the email are currently blocked."""
         normalized_email = self._normalize_email(email)
-        attempt = self.session.get(LoginAttemptRow, normalized_email)
+        attempt = self.repository.get(normalized_email)
 
         if attempt is None or attempt.locked_until is None:
             return False
@@ -43,7 +64,7 @@ class LoginRateLimiter:
         attempt.failed_attempts = 0
         attempt.locked_until = None
         attempt.updated_at = now
-        self.session.flush()
+        self.repository.save(attempt)
 
         return False
 
@@ -52,14 +73,15 @@ class LoginRateLimiter:
         normalized_email = self._normalize_email(email)
         now = self._as_utc(self._clock())
 
-        attempt = self.session.get(LoginAttemptRow, normalized_email)
+        attempt = self.repository.get(normalized_email)
 
         if attempt is None:
-            attempt = LoginAttemptRow(
+            attempt = LoginAttempt(
                 email=normalized_email,
                 failed_attempts=1,
+                locked_until=None,
+                updated_at=now,
             )
-            self.session.add(attempt)
         else:
             if attempt.locked_until is not None:
                 locked_until = self._as_utc(attempt.locked_until)
@@ -76,7 +98,7 @@ class LoginRateLimiter:
         if attempt.failed_attempts >= self.max_attempts:
             attempt.locked_until = now + self.lock_duration
 
-        self.session.flush()
+        self.repository.save(attempt)
 
         if attempt.locked_until is not None:
             return self._as_utc(attempt.locked_until)
@@ -86,11 +108,7 @@ class LoginRateLimiter:
     def reset(self, email: str) -> None:
         """Removes the failed-attempt record after successful authentication."""
         normalized_email = self._normalize_email(email)
-        attempt = self.session.get(LoginAttemptRow, normalized_email)
-
-        if attempt is not None:
-            self.session.delete(attempt)
-            self.session.flush()
+        self.repository.delete(normalized_email)
 
     @staticmethod
     def _normalize_email(email: str) -> str:

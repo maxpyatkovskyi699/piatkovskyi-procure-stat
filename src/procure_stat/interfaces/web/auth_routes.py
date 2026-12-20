@@ -12,6 +12,9 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from starlette.responses import RedirectResponse, Response
 
+from procure_stat.adapters.persistence.login_attempt_repository import (
+    SqlLoginAttemptRepository,
+)
 from procure_stat.adapters.persistence.user_repository import SqlUserRepository
 from procure_stat.interfaces.api.deps import get_session, get_settings
 from procure_stat.services.auth_service import AuthService
@@ -140,7 +143,7 @@ def login(
 
     settings = get_settings()
     limiter = LoginRateLimiter(
-        session=session,
+        repository=SqlLoginAttemptRepository(session),
         max_attempts=settings.max_failed_login_attempts,
         lock_duration_minutes=settings.login_lock_duration_minutes,
     )
