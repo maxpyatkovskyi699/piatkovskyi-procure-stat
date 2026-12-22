@@ -1,9 +1,9 @@
 import logging
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from itertools import islice
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from pydantic import ValidationError
 
@@ -81,9 +81,12 @@ class Pipeline:
                 self._process_one(procurement, stats)
                 yield procurement
 
+        fast_method = getattr(repository, "add_many_fast", None)
+
         # Pass the processed stream to the repository (a fast method can be chosen here, if available)
-        if hasattr(repository, "add_many_fast"):
-            stats.written = repository.add_many_fast(instrumented_stream())
+        if callable(fast_method):
+            fast_method = cast(Callable[[Iterable[Procurement]], int], fast_method)
+            stats.written = fast_method(instrumented_stream())
         else:
             stats.written = repository.add_many(instrumented_stream())
 
